@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Polski ABC">
+<meta name="theme-color" content="#fff7ec">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Polski ABC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Playwrite+PL:wght@300..400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff7ec;--ink:#2b2340;--muted:#8a83a0;--card:#fff;--brand:#6a45ff;--brand-d:#4a2bd1;--ok:#1fa774;--line:#efe4d3;--red:#e8384f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Nunito',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+#app{max-width:480px;margin:0 auto;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;gap:14px}
+.pr{font-family:'Nunito',sans-serif;font-weight:900}
+.hw{font-family:'Playwrite PL',cursive;font-weight:400}
+
+.big-btn{display:block;width:100%;padding:18px;border-radius:22px;background:var(--brand);color:#fff;font-size:22px;font-weight:900;box-shadow:0 5px 0 var(--brand-d)}
+.big-btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--brand-d)}
+.big-btn.alt{background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--line)}
+
+/* Старт */
+.start{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.start .hero{font-size:96px}
+.start h1{margin:0;font-size:44px;font-weight:900}
+.start h1 span{color:var(--red)}
+.start p{margin:0 0 20px;font-size:20px;color:var(--muted);font-weight:800}
+.warn{font-size:14px;color:#a0522d;background:#fff0e0;border-radius:14px;padding:10px 12px;line-height:1.35}
+.warn:empty{display:none}
+
+/* Главная */
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:28px;font-weight:900}.logo span{color:var(--red)}
+.total{font-size:20px;font-weight:900;background:#fff;padding:6px 14px;border-radius:99px;box-shadow:0 3px 0 var(--line)}
+.grp{background:#fff;border-radius:24px;padding:12px;box-shadow:0 4px 0 var(--line)}
+.grp-title{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:19px;font-weight:900;color:var(--c);padding:4px 6px 10px;text-align:left}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{aspect-ratio:1;border-radius:18px;background:color-mix(in srgb,var(--c) 10%,#fff);border:3px solid color-mix(in srgb,var(--c) 35%,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.tile .tl{font-size:27px;font-weight:900;color:var(--c);line-height:1.1}
+.tile .ts{font-size:11px;height:14px;letter-spacing:-1px}
+.tile.done{background:var(--c);border-color:var(--c)}.tile.done .tl{color:#fff}
+.tile.next{animation:pulse 1.4s infinite;border-color:var(--c)}
+@keyframes pulse{50%{transform:scale(1.07)}}
+
+/* Урок */
+.ltop{display:flex;align-items:center;gap:10px}
+.ttl{flex:1;text-align:center;font-size:22px;font-weight:900}
+.icon{width:48px;height:48px;border-radius:16px;background:#fff;font-size:22px;box-shadow:0 3px 0 var(--line);flex:none}
+.bar{flex:1;height:14px;background:#fff;border-radius:99px;overflow:hidden;box-shadow:inset 0 0 0 2px var(--line)}
+.bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:99px;transition:width .4s}
+.lbody{flex:1;display:flex;flex-direction:column}
+.step{flex:1;display:flex;flex-direction:column;gap:16px;animation:in .3s}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#fff;border-radius:24px;padding:12px 6px 10px;text-align:center;box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;align-items:center}
+.card .pr,.card .hw{height:96px;display:flex;align-items:center;justify-content:center}
+.card .pr{font-size:66px}
+.card .hw{font-size:50px}
+.cap{font-size:14px;color:var(--muted);font-weight:800}
+.word{display:flex;align-items:center;justify-content:center;gap:14px;background:#fff;border-radius:24px;padding:12px;box-shadow:0 4px 0 var(--line)}
+.word .emo{font-size:54px}
+.w{font-size:34px;font-weight:800}.w b{color:var(--red)}
+.hint{font-size:18px;text-align:center;margin:0;line-height:1.35;font-weight:800}
+.hint.trap{color:#c2410c}
+.prompt{align-self:center;background:#fff;padding:10px 20px;border-radius:99px;font-size:20px;font-weight:900;box-shadow:0 3px 0 var(--line)}
+.show{text-align:center;font-size:104px;line-height:1.15}
+.show.hw{font-size:64px;line-height:1.9}
+.emo-big{text-align:center;font-size:96px;line-height:1.2}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}
+.opt{background:#fff;border-radius:24px;height:112px;font-size:62px;box-shadow:0 5px 0 var(--line);display:flex;align-items:center;justify-content:center;line-height:1;overflow:hidden}
+.opt.hw{font-size:50px}
+.opt.cy{font-weight:900;color:#1f5fd1;font-size:50px}
+.opt.ok{background:var(--ok);color:#fff;animation:pop .4s}
+.opt.no{background:#ffe3e3;color:#e3a3a3;animation:shake .4s}
+@keyframes pop{50%{transform:scale(1.1)}}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.tracebox{position:relative;margin:0 auto;background:#fff;border-radius:24px;box-shadow:0 4px 0 var(--line);width:320px;height:320px}
+.tracebox canvas{position:absolute;inset:0}
+.ink{touch-action:none}
+.ink.win{animation:pop .5s}
+.row{display:flex;gap:12px;margin-top:auto}
+.mid-btn{flex:1;padding:16px;border-radius:20px;background:var(--brand);color:#fff;font-size:19px;font-weight:900;box-shadow:0 4px 0 var(--brand-d)}
+.mid-btn.alt{background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line)}
+
+/* Финиш */
+.done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+.stars{font-size:64px;letter-spacing:6px;color:#e5dccd}
+.stars .on{color:#ffb800;display:inline-block;animation:pop .5s}
+.done h2{margin:0 0 10px;font-size:34px}
+
+/* Алфавит */
+.abc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.acell{background:#fff;border-radius:18px;padding:8px 2px 6px;box-shadow:0 3px 0 var(--line);border-top:5px solid var(--c);display:flex;flex-direction:column;align-items:center}
+.acell .pr{font-size:26px;color:var(--c)}
+.acell .hw{font-size:15px;line-height:2.1}
+.acell .emo{font-size:22px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// Данные букв. Порядок = порядок обучения (не алфавитный).
+// [Большая, маленькая, группа, русский звук, как произнести звук (для голоса),
+//  польское название буквы, слово, картинка, подсказка по-русски, похожая русская буква-ловушка]
+// Подсказки без латинских букв: их читает русский голос.
+const RAW = [
+  // 0 — Буквы-друзья
+  ['A','a',0,'А','а','a','arbuz','🍉','Эта буква такая же, как русская А. Читается А.',null],
+  ['O','o',0,'О','о','o','oko','👁️','Эта буква такая же, как русская О. Читается О.',null],
+  ['E','e',0,'Э','э','e','ekran','📺','Похожа на русскую Е, но читается Э.','Е'],
+  ['K','k',0,'К','к','ka','kot','🐱','Такая же, как русская К. Читается К.',null],
+  ['M','m',0,'М','м','em','mysz','🐭','Как русская М. Но маленькая письменная похожа на русскую т. Не путай!','Т'],
+  ['T','t',0,'Т','т','te','tort','🎂','Как русская Т. Но маленькая письменная выглядит по-другому.','М'],
+  // 1 — Буквы-обманщики
+  ['P','p',1,'П','п','pe','pies','🐶','Осторожно! Похожа на русскую Р, но читается П.','Р'],
+  ['C','c',1,'Ц','ц','ce','cytryna','🍋','Осторожно! Похожа на русскую С, но читается Ц.','С'],
+  ['B','b',1,'Б','б','be','banan','🍌','Осторожно! Большая похожа на русскую В, но читается Б.','В'],
+  ['H','h',1,'Х','х','ha','herbata','🍵','Осторожно! Похожа на русскую Н, но читается Х.','Н'],
+  ['Y','y',1,'Ы','ы','igrek','motyl','🦋','Осторожно! Похожа на русскую У, но читается Ы.','У'],
+  ['N','n',1,'Н','н','en','nos','👃','Осторожно! Маленькая похожа на русскую п, но читается Н.','П'],
+  ['U','u',1,'У','у','u','ucho','👂','Осторожно! Маленькая похожа на русскую и, но читается У.','И'],
+  ['R','r',1,'Р','р','er','rower','🚲','Осторожно! Маленькая похожа на русскую г, но читается Р.','Г'],
+  // 2 — Новые буквы
+  ['D','d',2,'Д','д','de','dom','🏠','Новая буква. Читается Д.',null],
+  ['F','f',2,'Ф','ф','ef','foka','🦭','Новая буква. Читается Ф.',null],
+  ['G','g',2,'Г','г','gie','gruszka','🍐','Новая буква. Читается Г.',null],
+  ['I','i',2,'И','и','i','indyk','🦃','Новая буква. Читается И. У маленькой есть точка сверху.',null],
+  ['J','j',2,'Й','й','jot','jabłko','🍎','Новая буква. Читается Й.',null],
+  ['L','l',2,'Л','л','el','lew','🦁','Новая буква. Читается Л.',null],
+  ['S','s',2,'С','с','es','ser','🧀','Новая буква. Читается С. Не путай с буквой, которая читается Ц.','Ц'],
+  ['W','w',2,'В','в','wu','woda','💧','Новая буква. Читается В.',null],
+  ['Z','z',2,'З','з','zet','zebra','🦓','Новая буква. Читается З.',null],
+  // 3 — Польские буквы
+  ['Ą','ą',3,'ОН','он','ą','wąż','🐍','Это А с хвостиком. Читается в нос, как ОН.','А'],
+  ['Ę','ę',3,'ЭН','эн','ę','gęś','🪿','Это Е с хвостиком. Читается в нос, как ЭН.','Э'],
+  ['Ć','ć',3,'ЧЬ','мягкое ч','cie','liść','🍃','Это Ц с чёрточкой. Читается как мягкая Ч.','Ц'],
+  ['Ł','ł',3,'У','короткое у','eł','łódka','⛵','Это Л с чёрточкой. Читается как короткая У.','Л'],
+  ['Ń','ń',3,'НЬ','нь','eń','koń','🐴','Это Н с чёрточкой. Читается мягко: нь.','Н'],
+  ['Ó','ó',3,'У','у','o z kreską','góra','⛰️','Это О с чёрточкой. Читается как У.','О'],
+  ['Ś','ś',3,'ЩЬ','мягкое щ','eś','śnieg','❄️','Это С с чёрточкой. Читается мягко, почти как Щ.','С'],
+  ['Ź','ź',3,'ЖЬ','мягкое ж','ziet','źrebak','🐎','Это З с чёрточкой. Читается мягко: жь.','З'],
+  ['Ż','ż',3,'Ж','ж','żet','żaba','🐸','Это З с точкой. Читается Ж.','З'],
+];
+
+const LETTERS = RAW.map((r, i) => ({
+  up: r[0], lo: r[1], g: r[2], ru: r[3], snd: r[4], name: r[5],
+  word: r[6], emoji: r[7], hint: r[8], trap: r[9], idx: i,
+}));
+
+// Польский алфавит по порядку
+const ORDER = 'AĄBCĆDEĘFGHIJKLŁMNŃOÓPRSŚTUWYZŹŻ';
+
+const GROUPS = [
+  { name: 'Буквы-друзья', icon: '🤝', color: '#1fa774', say: 'Буквы-друзья. Они такие же, как русские буквы.' },
+  { name: 'Буквы-обманщики', icon: '🦊', color: '#f26a2e', say: 'Буквы-обманщики. Они похожи на русские, но читаются по-другому. Будь внимательным!' },
+  { name: 'Новые буквы', icon: '✨', color: '#2f7cf0', say: 'Новые буквы. Таких букв в русском алфавите нет.' },
+  { name: 'Польские буквы', icon: '🇵🇱', color: '#a24ee8', say: 'Особые польские буквы: с хвостиками, чёрточками и точками.' },
+];
+
+// Похожие на вид маленькие буквы: из них берём «ловушки» в играх
+const SIM = {
+  a:['o','e','ą','d'], o:['a','ó','e','c'], e:['ę','c','a','o'], k:['h','l','t','b'],
+  m:['n','w','u','r'], t:['f','l','i','ł'], p:['b','d','r','g'], c:['ć','e','o','s'],
+  b:['d','p','h','l'], h:['n','k','b','u'], y:['u','j','g','w'], n:['u','m','h','ń'],
+  u:['n','y','o','w'], r:['n','t','f','m'], d:['b','p','g','a'], f:['t','l','ł','j'],
+  g:['j','y','p','d'], i:['j','l','t','ł'], j:['i','g','y','l'], l:['ł','i','t','k'],
+  s:['ś','z','c','e'], w:['m','u','y','n'], z:['ż','ź','s','r'],
+  ą:['a','ę','o','g'], ę:['e','ą','c','o'], ć:['c','ś','ź','e'], ł:['l','t','f','i'],
+  ń:['n','ć','m','u'], ó:['o','ą','a','e'], ś:['s','ć','ź','z'], ź:['ż','z','ś','ń'],
+  ż:['ź','z','s','ą'],
+};
+
+// Русские буквы для задания «Как читается?»
+const CYR = ['А','О','Э','К','М','Т','П','Ц','Б','Х','Ы','Н','У','Р','Д','Ф','Г','И','Й','Л','С','В','З','Ж','Ч','Ш','Е'];
+
+const PRAISE = ['Молодец!', 'Верно!', 'Отлично!', 'Супер!', 'Правильно!', 'Здорово!'];
+</script>
+<script>
+'use strict';
+// ---------- помощники ----------
+const app = document.getElementById('app');
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) {
+    if (c == null || c === false) continue;
+    e.append(c.nodeType ? c : document.createTextNode(c));
+  }
+  return e;
+}
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.random() * a.length | 0];
+function screen(...nodes) { app.replaceChildren(...nodes.filter(Boolean)); window.scrollTo(0, 0); }
+
+// ---------- прогресс ----------
+const KEY = 'polski-abc-v1';
+let prog = { stars: {} };
+try { prog = JSON.parse(localStorage.getItem(KEY)) || prog; } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(prog)); } catch (e) {} }
+
+// ---------- звуки ----------
+let actx;
+function tone(freqs, dur = 0.12, type = 'sine', vol = 0.15) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    let t = actx.currentTime;
+    for (const f of freqs) {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
+      t += dur * 0.8;
+    }
+  } catch (e) {}
+}
+const good = () => tone([660, 880, 1320], 0.13, 'triangle');
+const bad = () => tone([220, 170], 0.18, 'square', 0.05);
+
+// ---------- голос ----------
+const TTS = 'speechSynthesis' in window;
+let voices = [];
+function loadVoices() { try { voices = speechSynthesis.getVoices(); } catch (e) {} }
+if (TTS) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function voiceFor(lang) {
+  const vs = voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(lang));
+  return vs.find(v => /premium|enhanced|neural|natural/i.test(v.name)) || vs.find(v => /google/i.test(v.name)) || vs[0] || null;
+}
+let sayTimer;
+function say(parts) {
+  if (!TTS) return;
+  speechSynthesis.cancel(); clearTimeout(sayTimer);
+  sayTimer = setTimeout(() => {
+    for (const [lang, text] of parts) {
+      if (!text) continue;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang === 'pl' ? 'pl-PL' : 'ru-RU';
+      const v = voiceFor(lang); if (v) u.voice = v;
+      u.rate = lang === 'pl' ? 0.75 : 0.95;
+      speechSynthesis.speak(u);
+    }
+  }, 80);
+}
+function hush() { if (TTS) { clearTimeout(sayTimer); speechSynthesis.cancel(); } }
+
+// ---------- экраны ----------
+function showStart() {
+  const warn = h('div', { class: 'warn' });
+  screen(h('div', { class: 'start' },
+    h('div', { class: 'hero' }, '🇵🇱'),
+    h('h1', {}, 'Polski ', h('span', {}, 'ABC')),
+    h('p', {}, 'Учим польские буквы'),
+    h('button', { class: 'big-btn', onclick: () => {
+      if (TTS) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); // разблокировка звука на iPhone
+      tone([1], 0.01, 'sine', 0.0001);
+      showHome();
+      say([['ru', 'Привет! Давай учить польские буквы!']]);
+    } }, '▶ Начать'),
+    warn));
+  setTimeout(() => {
+    loadVoices();
+    if (!TTS) warn.textContent = 'Этот браузер не умеет говорить. Откройте приложение в Safari или Chrome.';
+    else if (voices.length && !voiceFor('pl')) warn.textContent = 'В телефоне нет польского голоса. Добавьте его: Настройки → Универсальный доступ → Устный контент → Голоса → Польский.';
+  }, 1200);
+}
+
+function showHome() {
+  hush();
+  const total = Object.values(prog.stars).reduce((a, b) => a + b, 0);
+  const next = LETTERS.find(l => !prog.stars[l.up]);
+  screen(
+    h('header', { class: 'top' },
+      h('div', { class: 'logo' }, 'Polski ', h('span', {}, 'ABC')),
+      h('div', { class: 'total' }, '⭐ ' + total)),
+    next && h('button', { class: 'big-btn', onclick: () => startLesson(next) }, '▶ Учить букву  ' + next.up + next.lo),
+    ...GROUPS.map((g, gi) => h('section', { class: 'grp', style: '--c:' + g.color },
+      h('button', { class: 'grp-title', onclick: () => say([['ru', g.say]]) },
+        h('span', {}, g.icon + ' ' + g.name), h('span', {}, '🔊')),
+      h('div', { class: 'tiles' }, LETTERS.filter(l => l.g === gi).map(l => {
+        const s = prog.stars[l.up] || 0;
+        return h('button', { class: 'tile' + (s ? ' done' : '') + (l === next ? ' next' : ''), onclick: () => startLesson(l) },
+          h('span', { class: 'tl' }, l.up + l.lo),
+          h('span', { class: 'ts' }, s ? '⭐'.repeat(s) : ''));
+      })))),
+    h('button', { class: 'big-btn alt', onclick: showAlphabet }, '🔤 Весь алфавит'));
+}
+
+function showAlphabet() {
+  const intro = () => say([['ru', 'Это польский алфавит. Нажми на букву, и услышишь, как она называется.']]);
+  screen(
+    h('header', { class: 'ltop' },
+      h('button', { class: 'icon', onclick: showHome }, '←'),
+      h('div', { class: 'ttl' }, 'Алфавит'),
+      h('button', { class: 'icon', onclick: intro }, '🔊')),
+    h('div', { class: 'abc' }, [...ORDER].map(u => {
+      const l = LETTERS.find(x => x.up === u);
+      return h('button', { class: 'acell', style: '--c:' + GROUPS[l.g].color, onclick: () => say([['pl', l.name + '. ' + l.word]]) },
+        h('span', { class: 'pr' }, l.up + l.lo),
+        h('span', { class: 'hw' }, l.up + l.lo),
+        h('span', { class: 'emo' }, l.emoji));
+    })));
+  intro();
+}
+
+// ---------- урок ----------
+function startLesson(L) {
+  let i = 0, mistakes = 0, cur = null;
+  const steps = [
+    stepIntro, stepHear, stepRead, stepCase,
+    (l, a) => stepHand(l, a, 'lo'), (l, a) => stepHand(l, a, 'up'),
+    (l, a) => stepTrace(l, a, 'up'), (l, a) => stepTrace(l, a, 'lo'),
+  ];
+  const fill = h('i');
+  const body = h('main', { class: 'lbody' });
+  screen(
+    h('header', { class: 'ltop' },
+      h('button', { class: 'icon', onclick: showHome }, '✕'),
+      h('div', { class: 'bar' }, fill),
+      h('button', { class: 'icon', onclick: () => cur && cur.speak() }, '🔊')),
+    body);
+  const api = {
+    next() { if (++i >= steps.length) finish(); else show(); },
+    miss() { mistakes++; },
+  };
+  function show() {
+    fill.style.width = (i / steps.length * 100) + '%';
+    cur = steps[i](L, api);
+    body.replaceChildren(cur.node);
+    cur.speak();
+    if (cur.mounted) cur.mounted();
+  }
+  function finish() {
+    fill.style.width = '100%';
+    const stars = mistakes <= 1 ? 3 : mistakes <= 3 ? 2 : 1;
+    prog.stars[L.up] = Math.max(prog.stars[L.up] || 0, stars);
+    save();
+    setTimeout(() => showDone(L, stars), 300);
+  }
+  show();
+}
+
+function wordNode(L) {
+  const w = h('span', { class: 'w' });
+  for (const ch of L.word) w.append(ch.toLowerCase() === L.lo ? h('b', {}, ch) : ch);
+  return w;
+}
+
+function stepIntro(L, api) {
+  const speak = () => say([['ru', L.hint], ['pl', L.word]]);
+  const node = h('div', { class: 'step' },
+    h('div', { class: 'pair' },
+      h('div', { class: 'card' }, h('div', { class: 'pr' }, L.up + L.lo), h('div', { class: 'cap' }, 'печатная')),
+      h('div', { class: 'card' }, h('div', { class: 'hw' }, L.up + L.lo), h('div', { class: 'cap' }, 'письменная'))),
+    h('button', { class: 'word', onclick: () => say([['pl', L.word]]) }, h('span', { class: 'emo' }, L.emoji), wordNode(L)),
+    h('p', { class: 'hint' + (L.trap ? ' trap' : '') }, L.hint),
+    h('button', { class: 'big-btn', style: 'margin-top:auto', onclick: api.next }, 'Дальше ➜'));
+  return { node, speak };
+}
+
+// Буквы-ловушки: сначала похожие на вид, потом из той же группы, потом остальные
+function distract(L, n, ok = () => true) {
+  const sim = (SIM[L.lo] || []).map(c => LETTERS.find(x => x.lo === c)).filter(Boolean);
+  const pool = LETTERS.filter(x => x !== L && ok(x));
+  const tiers = [
+    shuffle(sim.filter(x => pool.includes(x))).slice(0, 2),
+    shuffle(pool.filter(x => x.g === L.g)),
+    shuffle(pool),
+  ];
+  const out = [];
+  for (const t of tiers) for (const x of t) if (out.length < n && !out.includes(x)) out.push(x);
+  return out;
+}
+
+function choice(api, { prompt, speak, show, options, kind, onWrong }) {
+  let done = false;
+  const grid = h('div', { class: 'opts' });
+  for (const o of shuffle(options)) {
+    const b = h('button', { class: 'opt ' + kind }, o.label);
+    b.addEventListener('click', () => {
+      if (done || b.disabled) return;
+      if (o.correct) {
+        done = true; b.classList.add('ok'); good();
+        say([['ru', pick(PRAISE)]]);
+        setTimeout(api.next, 1100);
+      } else {
+        b.classList.add('no'); b.disabled = true; bad(); api.miss();
+        (onWrong || (() => say([['ru', 'Попробуй ещё раз.']])))();
+      }
+    });
+    grid.append(b);
+  }
+  return { node: h('div', { class: 'step' }, h('button', { class: 'prompt', onclick: speak }, '🔊 ' + prompt), show, grid), speak };
+}
+
+function stepHear(L, api) {
+  const others = distract(L, 3, x => x.ru !== L.ru);
+  return choice(api, {
+    prompt: 'Найди букву', kind: 'pr',
+    speak: () => say([['ru', 'Найди букву, которая читается как ' + L.snd + '.'], ['pl', L.word]]),
+    show: h('div', { class: 'emo-big' }, L.emoji),
+    options: [{ label: L.up, correct: true }, ...others.map(x => ({ label: x.up }))],
+  });
+}
+
+function stepRead(L, api) {
+  const opts = new Set([L.ru]);
+  if (L.trap) opts.add(L.trap);
+  const pool = shuffle(CYR.filter(c => !opts.has(c)));
+  while (opts.size < 4) opts.add(pool.pop());
+  return choice(api, {
+    prompt: 'Как читается?', kind: 'cy',
+    speak: () => say([['ru', 'Как читается эта буква? Выбери русскую букву.']]),
+    show: h('div', { class: 'show pr' }, L.up + L.lo),
+    options: [...opts].map(c => ({ label: c, correct: c === L.ru })),
+    onWrong: () => say([['ru', L.hint]]),
+  });
+}
+
+function stepCase(L, api) {
+  const others = distract(L, 3);
+  return choice(api, {
+    prompt: 'Найди маленькую', kind: 'pr',
+    speak: () => say([['ru', 'Найди маленькую букву для этой большой буквы.']]),
+    show: h('div', { class: 'show pr' }, L.up),
+    options: [{ label: L.lo, correct: true }, ...others.map(x => ({ label: x.lo }))],
+  });
+}
+
+function stepHand(L, api, which) {
+  const others = distract(L, 3);
+  return choice(api, {
+    prompt: 'Найди письменную', kind: 'hw',
+    speak: () => say([['ru', which === 'lo'
+      ? 'Найди такую же маленькую букву, только письменную.'
+      : 'Найди такую же большую букву, только письменную.']]),
+    show: h('div', { class: 'show pr' }, L[which]),
+    options: [{ label: L[which], correct: true }, ...others.map(x => ({ label: x[which] }))],
+  });
+}
+
+function stepTrace(L, api, which) {
+  const ch = L[which];
+  const speak = () => say([['ru', which === 'up'
+    ? 'Обведи пальцем большую письменную букву.'
+    : 'Обведи пальцем маленькую письменную букву.']]);
+  const wrap = h('div', { class: 'tracebox' });
+  let tr = null;
+  const node = h('div', { class: 'step' },
+    h('button', { class: 'prompt', onclick: speak }, '🔊 ' + (which === 'up' ? 'Обведи большую' : 'Обведи маленькую')),
+    wrap,
+    h('div', { class: 'row' },
+      h('button', { class: 'mid-btn alt', onclick: () => tr && tr.clear() }, '🧽 Стереть'),
+      h('button', { class: 'mid-btn', onclick: () => tr && tr.check(true) }, '✓ Готово')));
+  return {
+    node, speak,
+    mounted() {
+      tracer(wrap, ch, () => { good(); say([['ru', pick(PRAISE)]]); setTimeout(api.next, 1200); }).then(t => tr = t);
+    },
+  };
+}
+
+// ---------- обводка ----------
+const HW_FONT = s => `400 ${s}px "Playwrite PL"`;
+async function tracer(wrap, ch, onPass) {
+  try { await document.fonts.load(HW_FONT(100), ch); } catch (e) {}
+  const avail = Math.min((wrap.parentElement.clientWidth || 320), 360, Math.round(window.innerHeight * 0.5));
+  const S = Math.max(240, avail);
+  const dpr = window.devicePixelRatio || 1;
+  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = Math.round(S * dpr); c.style.width = c.style.height = S + 'px'; return c; };
+  const g = mk(), ink = mk();
+  ink.className = 'ink';
+  wrap.style.width = wrap.style.height = S + 'px';
+  wrap.replaceChildren(g, ink);
+
+  // Размер и центр буквы по её реальным границам
+  const m = document.createElement('canvas').getContext('2d');
+  m.font = HW_FONT(100);
+  let mt = m.measureText(ch);
+  const bw = mt.actualBoundingBoxLeft + mt.actualBoundingBoxRight;
+  const bh = mt.actualBoundingBoxAscent + mt.actualBoundingBoxDescent;
+  const fs = 100 * Math.min(S * 0.62 / bw, S * 0.62 / bh);
+  m.font = HW_FONT(fs); mt = m.measureText(ch);
+  const x = S / 2 - (mt.actualBoundingBoxRight - mt.actualBoundingBoxLeft) / 2;
+  const y = S / 2 - (mt.actualBoundingBoxDescent - mt.actualBoundingBoxAscent) / 2;
+  const TW = S * 0.09;   // ширина «дорожки»
+  const BW = TW * 0.75;  // ширина следа пальца
+
+  function glyph(ctx, sc, track, fill, trackColor) {
+    ctx.save(); ctx.setTransform(sc, 0, 0, sc, 0, 0);
+    ctx.font = HW_FONT(fs); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (track) { ctx.lineWidth = TW; ctx.strokeStyle = trackColor; ctx.strokeText(ch, x, y); }
+    ctx.fillStyle = fill; ctx.fillText(ch, x, y);
+    ctx.restore();
+  }
+  glyph(g.getContext('2d'), dpr, true, '#b3a1f6', '#efe9ff');
+
+  // Маски на сетке N×N для проверки
+  const N = 64, sc = N / S;
+  const mask = draw => {
+    const c = document.createElement('canvas'); c.width = c.height = N;
+    const cx = c.getContext('2d', { willReadFrequently: true }); draw(cx);
+    const d = cx.getImageData(0, 0, N, N).data, a = new Uint8Array(N * N);
+    for (let i = 0; i < N * N; i++) a[i] = d[i * 4 + 3] > 90 ? 1 : 0;
+    return a;
+  };
+  const TRACK = mask(c => glyph(c, sc, true, '#000', '#000'));
+  const CORE = mask(c => glyph(c, sc, false, '#000'));
+
+  let strokes = [], curS = null, passed = false;
+  const ic = ink.getContext('2d');
+  function drawStroke(ctx, s, scale) {
+    ctx.save(); ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.lineWidth = BW; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#6a45ff';
+    ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]);
+    for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]);
+    if (s.length === 1) ctx.lineTo(s[0][0] + 0.1, s[0][1]);
+    ctx.stroke(); ctx.restore();
+  }
+  function redraw() { ic.clearRect(0, 0, ink.width, ink.height); for (const s of strokes) drawStroke(ic, s, dpr); }
+  const pos = e => { const r = ink.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  ink.addEventListener('pointerdown', e => { if (passed) return; e.preventDefault(); ink.setPointerCapture(e.pointerId); curS = [pos(e)]; strokes.push(curS); redraw(); });
+  ink.addEventListener('pointermove', e => { if (!curS) return; e.preventDefault(); curS.push(pos(e)); redraw(); });
+  const end = () => { if (!curS) return; curS = null; check(false); };
+  ink.addEventListener('pointerup', end);
+  ink.addEventListener('pointercancel', end);
+
+  function score() {
+    const U = mask(c => strokes.forEach(s => drawStroke(c, s, sc)));
+    let cc = 0, cu = 0, u = 0, ut = 0;
+    for (let i = 0; i < N * N; i++) {
+      if (CORE[i]) { cc++; if (U[i]) cu++; }
+      if (U[i]) { u++; if (TRACK[i]) ut++; }
+    }
+    return { cov: cc ? cu / cc : 0, prec: u ? ut / u : 0 };
+  }
+  function check(manual) {
+    if (passed || !strokes.length) { if (manual && !strokes.length) say([['ru', 'Веди пальцем по букве.']]); return; }
+    const { cov, prec } = score();
+    if ((cov >= 0.85 && prec >= 0.72) || (manual && cov >= 0.65 && prec >= 0.62)) {
+      passed = true; ink.classList.add('win'); onPass();
+    } else if (manual) {
+      bad();
+      say([['ru', prec < 0.62 ? 'Старайся вести пальцем по дорожке.' : 'Обведи всю букву, до конца.']]);
+    }
+  }
+  return { clear() { if (!passed) { strokes = []; redraw(); } }, check };
+}
+
+function showDone(L, stars) {
+  const nx = LETTERS[L.idx + 1];
+  screen(h('div', { class: 'done' },
+    h('div', { class: 'stars' }, [1, 2, 3].map(k => h('span', { class: k <= stars ? 'on' : '' }, '★'))),
+    h('div', { class: 'show pr' }, L.up + L.lo),
+    h('h2', {}, 'Молодец!'),
+    nx && h('button', { class: 'big-btn', onclick: () => startLesson(nx) }, 'Следующая: ' + nx.up + nx.lo + ' ➜'),
+    h('button', { class: 'big-btn alt', onclick: showHome }, '🏠 Домой')));
+  good();
+  say([['ru', stars === 3 ? 'Супер! Три звезды!' : 'Молодец! Буква выучена.']]);
+}
+
+showStart();
+
+// Работа без интернета
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+// Заранее подгружаем шрифты со всеми польскими буквами, чтобы они попали в кэш
+if (document.fonts) {
+  const all = ORDER + ORDER.toLowerCase() + 'ABCDEFGHIJKLMNOPRSTUWYZabcdefghijklmnoprstuwyz';
+  ['400 40px "Playwrite PL"', '900 40px Nunito', '800 40px Nunito', '700 40px Nunito']
+    .forEach(f => document.fonts.load(f, all).catch(() => {}));
+}
+</script>
+</body>
+</html>

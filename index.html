@@ -34,7 +34,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .start h1 span{color:var(--red)}
 .start p{margin:0 0 20px;font-size:20px;color:var(--muted);font-weight:800}
 .warn{font-size:14px;color:#a0522d;background:#fff0e0;border-radius:14px;padding:10px 12px;line-height:1.35}
-.warn:empty{display:none}
+.warn:empty,.info:empty{display:none}
+.info{font-size:14px;color:var(--muted);font-weight:700;line-height:1.35}
 
 /* Главная */
 .top{display:flex;justify-content:space-between;align-items:center}
@@ -238,46 +239,73 @@ function voiceFor(lang) {
   const vs = voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(lang));
   return vs.find(v => /premium|enhanced|neural|natural/i.test(v.name)) || vs.find(v => /google/i.test(v.name)) || vs[0] || null;
 }
-let sayTimer;
+// iPhone разрешает речь, только если speak() вызван прямо в момент нажатия,
+// поэтому говорим сразу, без задержек.
 function say(parts) {
   if (!TTS) return;
-  speechSynthesis.cancel(); clearTimeout(sayTimer);
-  sayTimer = setTimeout(() => {
-    for (const [lang, text] of parts) {
-      if (!text) continue;
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = lang === 'pl' ? 'pl-PL' : 'ru-RU';
-      const v = voiceFor(lang); if (v) u.voice = v;
-      u.rate = lang === 'pl' ? 0.75 : 0.95;
-      speechSynthesis.speak(u);
-    }
-  }, 80);
+  if (!voices.length) loadVoices();
+  if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+  speechSynthesis.resume(); // iOS иногда «засыпает» на паузе
+  for (const [lang, text] of parts) {
+    if (!text) continue;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === 'pl' ? 'pl-PL' : 'ru-RU';
+    const v = voiceFor(lang); if (v) u.voice = v;
+    u.rate = lang === 'pl' ? 0.75 : 0.95;
+    u.volume = 1;
+    speechSynthesis.speak(u);
+  }
 }
-function hush() { if (TTS) { clearTimeout(sayTimer); speechSynthesis.cancel(); } }
+function hush() { if (TTS && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); }
+
+// Разблокировка звука при первом нажатии (iPhone)
+let unlocked = false;
+function unlockAudio() {
+  // iOS 17+: звук играет даже в беззвучном режиме
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+  } catch (e) {}
+  unlocked = true;
+}
+document.addEventListener('pointerdown', () => { if (!unlocked) unlockAudio(); }, { capture: true });
 
 // ---------- экраны ----------
 function showStart() {
   const warn = h('div', { class: 'warn' });
+  const info = h('div', { class: 'info' });
   screen(h('div', { class: 'start' },
     h('div', { class: 'hero' }, '🇵🇱'),
     h('h1', {}, 'Polski ', h('span', {}, 'ABC')),
     h('p', {}, 'Учим польские буквы'),
     h('button', { class: 'big-btn', onclick: () => {
-      if (TTS) speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); // разблокировка звука на iPhone
-      tone([1], 0.01, 'sine', 0.0001);
-      showHome();
-      say([['ru', 'Привет! Давай учить польские буквы!']]);
+      unlockAudio();
+      say([['ru', 'Привет! Давай учить польские буквы!']]); // сразу в момент нажатия
+      showHome(false);
     } }, '▶ Начать'),
+    h('button', { class: 'big-btn alt', onclick: () => {
+      unlockAudio();
+      good();
+      say([['ru', 'Проверка звука. Русский голос.'], ['pl', 'Dzień dobry! Polski głos.']]);
+      setTimeout(() => {
+        loadVoices();
+        const ru = voiceFor('ru'), pl = voiceFor('pl');
+        info.textContent = !TTS ? 'Этот браузер не умеет говорить.'
+          : `Голосов в телефоне: ${voices.length}. Русский: ${ru ? ru.name : 'нет'}. Польский: ${pl ? pl.name : 'нет'}.`;
+      }, 600);
+    } }, '🔊 Проверить звук'),
+    info,
     warn));
   setTimeout(() => {
     loadVoices();
     if (!TTS) warn.textContent = 'Этот браузер не умеет говорить. Откройте приложение в Safari или Chrome.';
-    else if (voices.length && !voiceFor('pl')) warn.textContent = 'В телефоне нет польского голоса. Добавьте его: Настройки → Универсальный доступ → Устный контент → Голоса → Польский.';
+    else if (voices.length && !voiceFor('pl')) warn.textContent = 'В телефоне нет польского голоса. Добавьте его: Настройки → Универсальный доступ → Чтение вслух → Голоса → Польский.';
   }, 1200);
 }
 
-function showHome() {
-  hush();
+function showHome(stopVoice = true) {
+  if (stopVoice !== false) hush();
   const total = Object.values(prog.stars).reduce((a, b) => a + b, 0);
   const next = LETTERS.find(l => !prog.stars[l.up]);
   screen(

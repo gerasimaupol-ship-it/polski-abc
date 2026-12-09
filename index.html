@@ -140,14 +140,14 @@ const RAW = [
   ['W','w',2,'В','в','wu','woda','💧','Новая буква. Читается В.',null],
   ['Z','z',2,'З','з','zet','zebra','🦓','Новая буква. Читается З.',null],
   // 3 — Польские буквы
-  ['Ą','ą',3,'ОН','он','ą','wąż','🐍','Это А с хвостиком. Читается в нос, как ОН.','А'],
-  ['Ę','ę',3,'ЭН','эн','ę','gęś','🪿','Это Е с хвостиком. Читается в нос, как ЭН.','Э'],
+  ['Ą','ą',3,'ОН','он','a z ogonkiem','wąż','🐍','Это А с хвостиком. Читается в нос, как ОН.','А'],
+  ['Ę','ę',3,'ЭН','эн','e z ogonkiem','gęś','🪿','Это Е с хвостиком. Читается в нос, как ЭН.','Э'],
   ['Ć','ć',3,'ЧЬ','мягкое ч','cie','liść','🍃','Это Ц с чёрточкой. Читается как мягкая Ч.','Ц'],
   ['Ł','ł',3,'У','короткое у','eł','łódka','⛵','Это Л с чёрточкой. Читается как короткая У.','Л'],
-  ['Ń','ń',3,'НЬ','нь','eń','koń','🐴','Это Н с чёрточкой. Читается мягко: нь.','Н'],
+  ['Ń','ń',3,'НЬ','мягкое н','eń','koń','🐴','Это Н с чёрточкой. Читается мягко, как в русском слове конь.','Н'],
   ['Ó','ó',3,'У','у','o z kreską','góra','⛰️','Это О с чёрточкой. Читается как У.','О'],
   ['Ś','ś',3,'ЩЬ','мягкое щ','eś','śnieg','❄️','Это С с чёрточкой. Читается мягко, почти как Щ.','С'],
-  ['Ź','ź',3,'ЖЬ','мягкое ж','ziet','źrebak','🐎','Это З с чёрточкой. Читается мягко: жь.','З'],
+  ['Ź','ź',3,'ЖЬ','мягкое ж','ziet','źrebak','🐎','Это З с чёрточкой. Читается как мягкая Ж.','З'],
   ['Ż','ż',3,'Ж','ж','żet','żaba','🐸','Это З с точкой. Читается Ж.','З'],
 ];
 
@@ -183,6 +183,37 @@ const SIM = {
 const CYR = ['А','О','Э','К','М','Т','П','Ц','Б','Х','Ы','Н','У','Р','Д','Ф','Г','И','Й','Л','С','В','З','Ж','Ч','Ш','Е'];
 
 const PRAISE = ['Молодец!', 'Верно!', 'Отлично!', 'Супер!', 'Правильно!', 'Здорово!'];
+
+// Все фразы, которые произносит приложение. Для каждой есть готовая запись в audio/.
+// Если поменять текст здесь, запустите tools/build_audio.py — он озвучит только новые фразы.
+const P = {
+  hello: 'Привет! Давай учить польские буквы!',
+  again: 'Попробуй ещё раз.',
+  read: 'Как читается эта буква? Выбери русскую букву.',
+  caseQ: 'Найди маленькую букву для этой большой буквы.',
+  handLo: 'Найди такую же маленькую букву, только письменную.',
+  handUp: 'Найди такую же большую букву, только письменную.',
+  traceUp: 'Обведи пальцем большую письменную букву.',
+  traceLo: 'Обведи пальцем маленькую письменную букву.',
+  traceStart: 'Веди пальцем по букве.',
+  traceTrack: 'Старайся вести пальцем по дорожке.',
+  traceAll: 'Обведи всю букву, до конца.',
+  done3: 'Супер! Три звезды!',
+  done: 'Молодец! Буква выучена.',
+  abc: 'Это польский алфавит. Нажми на букву, и услышишь, как она называется.',
+  testRu: 'Проверка звука. Русский голос.',
+};
+const P_PL = { test: 'Dzień dobry! Polski głos.' };
+const hearText = L => 'Найди букву, которая читается как ' + L.snd + '.';
+function allPhrases() {
+  return [
+    ...Object.values(P).map(t => ['ru', t]),
+    ...Object.values(P_PL).map(t => ['pl', t]),
+    ...PRAISE.map(t => ['ru', t]),
+    ...GROUPS.map(g => ['ru', g.say]),
+    ...LETTERS.flatMap(L => [['ru', L.hint], ['ru', hearText(L)], ['pl', L.word], ['pl', L.name]]),
+  ];
+}
 </script>
 <script>
 'use strict';
@@ -239,9 +270,52 @@ function voiceFor(lang) {
   const vs = voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(lang));
   return vs.find(v => /premium|enhanced|neural|natural/i.test(v.name)) || vs.find(v => /google/i.test(v.name)) || vs[0] || null;
 }
-// iPhone разрешает речь, только если speak() вызван прямо в момент нажатия,
-// поэтому говорим сразу, без задержек.
+// ---------- готовые записи (ElevenLabs) ----------
+// audio/index.json: «ru|текст» → файл. Если записи нет, говорит голос телефона.
+let REC = null;
+fetch('audio/index.json').then(r => r.ok ? r.json() : null).then(j => { REC = j; }).catch(() => {});
+const bufs = new Map();
+function loadBuf(file) {
+  if (!bufs.has(file)) {
+    const p = fetch('audio/' + file).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .then(a => new Promise((ok, no) => actx.decodeAudioData(a, ok, no)));
+    p.catch(() => bufs.delete(file));
+    bufs.set(file, p);
+  }
+  return bufs.get(file);
+}
+function preload(parts) { if (REC && actx) for (const [l, t] of parts) { const f = REC[l + '|' + t]; if (f) loadBuf(f); } }
+let playId = 0, curSrc = null;
+function stopRec() { playId++; if (curSrc) { try { curSrc.stop(); } catch (e) {} curSrc = null; } }
+async function playRec(list, id) {
+  for (const it of list) {
+    let buf;
+    try { buf = await loadBuf(it.file); } catch (e) { if (id === playId) ttsSay([[it.lang, it.text]]); return; }
+    if (id !== playId) return;
+    if (actx.state === 'suspended') { try { await actx.resume(); } catch (e) {} }
+    await new Promise(done => {
+      const s = actx.createBufferSource();
+      s.buffer = buf; s.connect(actx.destination); s.onended = done;
+      curSrc = s; s.start();
+    });
+    if (id !== playId) return;
+  }
+}
 function say(parts) {
+  parts = parts.filter(p => p[1]);
+  hush();
+  const list = parts.map(([lang, text]) => ({ lang, text, file: REC && REC[lang + '|' + text] }));
+  if (actx && list.length && list.every(x => x.file)) playRec(list, playId);
+  else ttsSay(parts);
+}
+function hush() {
+  stopRec();
+  if (TTS && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+}
+
+// Запасной вариант: голос телефона.
+// iPhone разрешает речь, только если speak() вызван прямо в момент нажатия.
+function ttsSay(parts) {
   if (!TTS) return;
   if (!voices.length) loadVoices();
   if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
@@ -256,7 +330,6 @@ function say(parts) {
     speechSynthesis.speak(u);
   }
 }
-function hush() { if (TTS && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); }
 
 // Разблокировка звука при первом нажатии (iPhone)
 let unlocked = false;
@@ -266,6 +339,9 @@ function unlockAudio() {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === 'suspended') actx.resume();
+    // короткая тишина в момент нажатия — старым iPhone так «открывается» звук
+    const s = actx.createBufferSource(); s.buffer = actx.createBuffer(1, 1, 22050);
+    s.connect(actx.destination); s.start(0);
   } catch (e) {}
   unlocked = true;
 }
@@ -281,18 +357,19 @@ function showStart() {
     h('p', {}, 'Учим польские буквы'),
     h('button', { class: 'big-btn', onclick: () => {
       unlockAudio();
-      say([['ru', 'Привет! Давай учить польские буквы!']]); // сразу в момент нажатия
+      say([['ru', P.hello]]); // сразу в момент нажатия
       showHome(false);
     } }, '▶ Начать'),
     h('button', { class: 'big-btn alt', onclick: () => {
       unlockAudio();
       good();
-      say([['ru', 'Проверка звука. Русский голос.'], ['pl', 'Dzień dobry! Polski głos.']]);
+      say([['ru', P.testRu], ['pl', P_PL.test]]);
       setTimeout(() => {
         loadVoices();
         const ru = voiceFor('ru'), pl = voiceFor('pl');
-        info.textContent = !TTS ? 'Этот браузер не умеет говорить.'
-          : `Голосов в телефоне: ${voices.length}. Русский: ${ru ? ru.name : 'нет'}. Польский: ${pl ? pl.name : 'нет'}.`;
+        info.textContent = (REC ? 'Записи голоса: есть. ' : 'Записи голоса: не загрузились. ')
+          + `Звук: ${actx ? actx.state : 'нет'}. Голосов телефона: ${voices.length}`
+          + (TTS ? ` (рус.: ${ru ? 'да' : 'нет'}, пол.: ${pl ? 'да' : 'нет'}).` : '.');
       }, 600);
     } }, '🔊 Проверить звук'),
     info,
@@ -300,7 +377,7 @@ function showStart() {
   setTimeout(() => {
     loadVoices();
     if (!TTS) warn.textContent = 'Этот браузер не умеет говорить. Откройте приложение в Safari или Chrome.';
-    else if (voices.length && !voiceFor('pl')) warn.textContent = 'В телефоне нет польского голоса. Добавьте его: Настройки → Универсальный доступ → Чтение вслух → Голоса → Польский.';
+    else if (!REC && voices.length && !voiceFor('pl')) warn.textContent = 'В телефоне нет польского голоса. Добавьте его: Настройки → Универсальный доступ → Чтение вслух → Голоса → Польский.';
   }, 1200);
 }
 
@@ -326,7 +403,7 @@ function showHome(stopVoice = true) {
 }
 
 function showAlphabet() {
-  const intro = () => say([['ru', 'Это польский алфавит. Нажми на букву, и услышишь, как она называется.']]);
+  const intro = () => say([['ru', P.abc]]);
   screen(
     h('header', { class: 'ltop' },
       h('button', { class: 'icon', onclick: showHome }, '←'),
@@ -334,7 +411,7 @@ function showAlphabet() {
       h('button', { class: 'icon', onclick: intro }, '🔊')),
     h('div', { class: 'abc' }, [...ORDER].map(u => {
       const l = LETTERS.find(x => x.up === u);
-      return h('button', { class: 'acell', style: '--c:' + GROUPS[l.g].color, onclick: () => say([['pl', l.name + '. ' + l.word]]) },
+      return h('button', { class: 'acell', style: '--c:' + GROUPS[l.g].color, onclick: () => say([['pl', l.name], ['pl', l.word]]) },
         h('span', { class: 'pr' }, l.up + l.lo),
         h('span', { class: 'hw' }, l.up + l.lo),
         h('span', { class: 'emo' }, l.emoji));
@@ -350,6 +427,8 @@ function startLesson(L) {
     (l, a) => stepHand(l, a, 'lo'), (l, a) => stepHand(l, a, 'up'),
     (l, a) => stepTrace(l, a, 'up'), (l, a) => stepTrace(l, a, 'lo'),
   ];
+  preload([['ru', L.hint], ['pl', L.word], ['ru', hearText(L)], ['ru', P.read], ['ru', P.caseQ],
+    ['ru', P.handLo], ['ru', P.handUp], ['ru', P.traceUp], ['ru', P.traceLo], ['ru', P.again], ...PRAISE.map(t => ['ru', t])]);
   const fill = h('i');
   const body = h('main', { class: 'lbody' });
   screen(
@@ -424,7 +503,7 @@ function choice(api, { prompt, speak, show, options, kind, onWrong }) {
         setTimeout(api.next, 1100);
       } else {
         b.classList.add('no'); b.disabled = true; bad(); api.miss();
-        (onWrong || (() => say([['ru', 'Попробуй ещё раз.']])))();
+        (onWrong || (() => say([['ru', P.again]])))();
       }
     });
     grid.append(b);
@@ -436,7 +515,7 @@ function stepHear(L, api) {
   const others = distract(L, 3, x => x.ru !== L.ru);
   return choice(api, {
     prompt: 'Найди букву', kind: 'pr',
-    speak: () => say([['ru', 'Найди букву, которая читается как ' + L.snd + '.'], ['pl', L.word]]),
+    speak: () => say([['ru', hearText(L)], ['pl', L.word]]),
     show: h('div', { class: 'emo-big' }, L.emoji),
     options: [{ label: L.up, correct: true }, ...others.map(x => ({ label: x.up }))],
   });
@@ -449,7 +528,7 @@ function stepRead(L, api) {
   while (opts.size < 4) opts.add(pool.pop());
   return choice(api, {
     prompt: 'Как читается?', kind: 'cy',
-    speak: () => say([['ru', 'Как читается эта буква? Выбери русскую букву.']]),
+    speak: () => say([['ru', P.read]]),
     show: h('div', { class: 'show pr' }, L.up + L.lo),
     options: [...opts].map(c => ({ label: c, correct: c === L.ru })),
     onWrong: () => say([['ru', L.hint]]),
@@ -460,7 +539,7 @@ function stepCase(L, api) {
   const others = distract(L, 3);
   return choice(api, {
     prompt: 'Найди маленькую', kind: 'pr',
-    speak: () => say([['ru', 'Найди маленькую букву для этой большой буквы.']]),
+    speak: () => say([['ru', P.caseQ]]),
     show: h('div', { class: 'show pr' }, L.up),
     options: [{ label: L.lo, correct: true }, ...others.map(x => ({ label: x.lo }))],
   });
@@ -470,9 +549,7 @@ function stepHand(L, api, which) {
   const others = distract(L, 3);
   return choice(api, {
     prompt: 'Найди письменную', kind: 'hw',
-    speak: () => say([['ru', which === 'lo'
-      ? 'Найди такую же маленькую букву, только письменную.'
-      : 'Найди такую же большую букву, только письменную.']]),
+    speak: () => say([['ru', which === 'lo' ? P.handLo : P.handUp]]),
     show: h('div', { class: 'show pr' }, L[which]),
     options: [{ label: L[which], correct: true }, ...others.map(x => ({ label: x[which] }))],
   });
@@ -480,9 +557,7 @@ function stepHand(L, api, which) {
 
 function stepTrace(L, api, which) {
   const ch = L[which];
-  const speak = () => say([['ru', which === 'up'
-    ? 'Обведи пальцем большую письменную букву.'
-    : 'Обведи пальцем маленькую письменную букву.']]);
+  const speak = () => say([['ru', which === 'up' ? P.traceUp : P.traceLo]]);
   const wrap = h('div', { class: 'tracebox' });
   let tr = null;
   const node = h('div', { class: 'step' },
@@ -574,13 +649,13 @@ async function tracer(wrap, ch, onPass) {
     return { cov: cc ? cu / cc : 0, prec: u ? ut / u : 0 };
   }
   function check(manual) {
-    if (passed || !strokes.length) { if (manual && !strokes.length) say([['ru', 'Веди пальцем по букве.']]); return; }
+    if (passed || !strokes.length) { if (manual && !strokes.length) say([['ru', P.traceStart]]); return; }
     const { cov, prec } = score();
     if ((cov >= 0.85 && prec >= 0.72) || (manual && cov >= 0.65 && prec >= 0.62)) {
       passed = true; ink.classList.add('win'); onPass();
     } else if (manual) {
       bad();
-      say([['ru', prec < 0.62 ? 'Старайся вести пальцем по дорожке.' : 'Обведи всю букву, до конца.']]);
+      say([['ru', prec < 0.62 ? P.traceTrack : P.traceAll]]);
     }
   }
   return { clear() { if (!passed) { strokes = []; redraw(); } }, check };
@@ -595,7 +670,7 @@ function showDone(L, stars) {
     nx && h('button', { class: 'big-btn', onclick: () => startLesson(nx) }, 'Следующая: ' + nx.up + nx.lo + ' ➜'),
     h('button', { class: 'big-btn alt', onclick: showHome }, '🏠 Домой')));
   good();
-  say([['ru', stars === 3 ? 'Супер! Три звезды!' : 'Молодец! Буква выучена.']]);
+  say([['ru', stars === 3 ? P.done3 : P.done]]);
 }
 
 showStart();

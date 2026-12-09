@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Озвучивает все фразы приложения через ElevenLabs и кладёт их в audio/.
+
+Фразы берутся из index.html (функция allPhrases). Уже озвученные фразы
+не трогаются: после правки текста озвучиваются только новые.
+
+Запуск:  python3 tools/build_audio.py           — озвучить недостающие
+         python3 tools/build_audio.py --dry-run — только посчитать
+Ключ читается из ~/.elevenlabs_key.
+"""
+import hashlib, json, os, re, subprocess, sys, time, urllib.request, urllib.error
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+AUDIO = os.path.join(ROOT, 'audio')
+VOICES = {
+    'ru': 'ycbyWsnf4hqZgdpKHqiU',  # Rina — тёплый, выразительный (русский)
+    'pl': 'Bz1e1clEKwgN71Vx7cxj',  # Asia — тёплый, дружелюбный (польский)
+}
+MODEL = 'eleven_multilingual_v2'
+FORMAT = 'mp3_44100_64'
+SETTINGS = {'stability': 0.6, 'similarity_boost': 0.8}
+
+
+def phrases():
+    html = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
+    data = next(s for s in re.findall(r'<script>(.*?)</script>', html, re.S) if 'const RAW' in s)
+    js = data + '\nprocess.stdout.write(JSON.stringify(allPhrases()));'
+    out = subprocess.run(['node', '-e', js], capture_output=True, text=True, check=True).stdout
+    seen, res = set(), []
+    for lang, text in json.loads(out):
+        if (lang, text) not in seen:
+            seen.add((lang, text)); res.append((lang, text))
+    return res
+
+
+def fname(lang, text):
+    return hashlib.sha1(f'{lang}|{text}'.encode()).hexdigest()[:12] + '.mp3'
+
+
+def tts(key, lang, text, path):
+    body = json.dumps({'text': text, 'model_id': MODEL, 'voice_settings': SETTINGS}).encode()
+    req = urllib.request.Request(
+        f'https://api.elevenlabs.io/v1/text-to-speech/{VOICES[lang]}?output_format={FORMAT}',
+        data=body, headers={'xi-api-key': key, 'Content-Type': 'application/json'})
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                open(path, 'wb').write(r.read())
+            return
+        except urllib.error.HTTPError as e:
+            msg = e.read().decode(errors='replace')[:300]
+            if e.code == 429 and attempt < 3:
+                time.sleep(3 * (attempt + 1)); continue
+            raise SystemExit(f'Ошибка ElevenLabs {e.code}: {msg}')
+
+
+def main():
+    dry = '--dry-run' in sys.argv
+    os.makedirs(AUDIO, exist_ok=True)
+    items = phrases()
+    index = {f'{l}|{t}': fname(l, t) for l, t in items}
+    todo = [(l, t) for l, t in items if not os.path.exists(os.path.join(AUDIO, fname(l, t)))]
+    chars = sum(len(t) for _, t in todo)
+    print(f'Фраз всего: {len(items)}, озвучить: {len(todo)}, символов: {chars}')
+    if dry:
+        return
+    key = open(os.path.expanduser('~/.elevenlabs_key')).read().strip()
+    for i, (l, t) in enumerate(todo, 1):
+        tts(key, l, t, os.path.join(AUDIO, fname(l, t)))
+        print(f'  {i}/{len(todo)} [{l}] {t}')
+    # удалить записи фраз, которых больше нет
+    keep = set(index.values())
+    for f in os.listdir(AUDIO):
+        if f.endswith('.mp3') and f not in keep:
+            os.remove(os.path.join(AUDIO, f)); print('  удалено:', f)
+    with open(os.path.join(AUDIO, 'index.json'), 'w', encoding='utf-8') as fh:
+        json.dump(index, fh, ensure_ascii=False, indent=0)
+    print('Готово.')
+
+
+if __name__ == '__main__':
+    main()

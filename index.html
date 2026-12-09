@@ -32,7 +32,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .start .hero{font-size:96px}
 .start h1{margin:0;font-size:44px;font-weight:900}
 .start h1 span{color:var(--red)}
-.start p{margin:0 0 20px;font-size:20px;color:var(--muted);font-weight:800}
+.start p{margin:0 0 20px;font-size:20px;color:var(--muted);font-weight:800;line-height:1.4}
+.start .pl{color:var(--ink);font-size:23px;font-weight:900}
+.go-pl{display:block}
+.go-ru{display:block;font-size:16px;font-weight:800;opacity:.8;margin-top:2px}
 .warn{font-size:14px;color:#a0522d;background:#fff0e0;border-radius:14px;padding:10px 12px;line-height:1.35}
 .warn:empty,.info:empty{display:none}
 .info{font-size:14px;color:var(--muted);font-weight:700;line-height:1.35}
@@ -233,7 +236,7 @@ const DCYR = ['Ш','Ч','Х','Ж','ДЗ','ДЖ','ДЖЬ','ЧЬ','ЩЬ','ЖЬ','�
 // Все фразы, которые произносит приложение. Для каждой есть готовая запись в audio/.
 // Если поменять текст здесь, запустите tools/build_audio.py — он озвучит только новые фразы.
 const P = {
-  hello: 'Привет! Давай учить польские буквы!',
+  hello: 'Привет! Давай учить польский язык!',
   again: 'Попробуй ещё раз.',
   read: 'Как читается эта буква? Выбери русскую букву.',
   caseQ: 'Найди маленькую букву для этой большой буквы.',
@@ -255,7 +258,7 @@ const P = {
   doneDg: 'Молодец! Звук выучен.',
   menu: 'Выбери, что будем учить.',
 };
-const P_PL = { test: 'Dzień dobry! Polski głos.' };
+const P_PL = { test: 'Dzień dobry! Polski głos.', hello: 'Cześć! Uczymy się polskiego!' };
 const hearText = L => 'Найди букву, которая читается как ' + L.snd + '.';
 const hearDg = U => 'Найди буквы, которые читаются как ' + U.snd + '.';
 function allPhrases() {
@@ -409,12 +412,12 @@ function showStart() {
   screen(h('div', { class: 'start' },
     h('div', { class: 'hero' }, '🇵🇱'),
     h('h1', {}, 'Polski ', h('span', {}, 'ABC')),
-    h('p', {}, 'Учим польские буквы'),
+    h('p', { class: 'sub' }, h('span', { class: 'pl' }, 'Uczymy się polskiego!'), h('br'), 'Учим польский язык'),
     h('button', { class: 'big-btn', onclick: () => {
       unlockAudio();
-      say([['ru', P.hello]]); // сразу в момент нажатия
+      say([['pl', P_PL.hello], ['ru', P.hello]]); // сразу в момент нажатия: сначала по-польски, потом перевод
       showHome(false);
-    } }, '▶ Начать'),
+    } }, h('span', { class: 'go-pl' }, '▶ Zaczynamy!'), h('span', { class: 'go-ru' }, 'Начать')),
     h('button', { class: 'big-btn alt', onclick: () => {
       unlockAudio();
       good();

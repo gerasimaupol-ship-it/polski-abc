@@ -83,6 +83,17 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .opt.em{font-size:58px}
 .show.wd{font-size:48px;font-weight:800;line-height:1.3;word-break:break-word}
 .show b,.w b{color:var(--red)}
+.stage{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border-radius:24px;padding:16px;box-shadow:0 5px 0 var(--line);border-left:8px solid var(--c)}
+.stage:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
+.st-icon{font-size:46px;flex:none}
+.st-txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.st-num{font-size:13px;font-weight:900;color:var(--c);text-transform:uppercase;letter-spacing:.5px}
+.st-title{font-size:22px;font-weight:900;line-height:1.15}
+.st-sub{font-size:14px;color:var(--muted);font-weight:800}
+.st-bar{display:block;height:10px;margin-top:6px;background:#f3ede4;border-radius:99px;overflow:hidden}
+.st-bar i{display:block;height:100%;background:var(--c);border-radius:99px}
+.st-cnt{font-size:17px;font-weight:900;color:var(--c);flex:none}
+.stage.full .st-cnt::after{content:' ✓'}
 .part{text-align:center;font-size:15px;font-weight:900;color:var(--muted);margin:8px 0 -4px;letter-spacing:.5px}
 .opt.ok{background:var(--ok);color:#fff;animation:pop .4s}
 .opt.no{background:#ffe3e3;color:#e3a3a3;animation:shake .4s}
@@ -242,6 +253,7 @@ const P = {
   wordDg: 'Послушай слово и найди, как оно пишется.',
   picDg: 'Прочитай слово и найди картинку.',
   doneDg: 'Молодец! Звук выучен.',
+  menu: 'Выбери, что будем учить.',
 };
 const P_PL = { test: 'Dzień dobry! Polski głos.' };
 const hearText = L => 'Найди букву, которая читается как ' + L.snd + '.';
@@ -424,38 +436,59 @@ function showStart() {
   }, 1200);
 }
 
+// Главная: выбор раздела
 function showHome(stopVoice = true) {
   if (stopVoice !== false) hush();
   const total = Object.values(prog.stars).reduce((a, b) => a + b, 0);
-  const next = LETTERS.find(l => !prog.stars[l.up]) || UNITS.find(u => !prog.stars[u.key]);
+  const cnt = keys => keys.filter(k => prog.stars[k]).length;
+  const stages = [
+    { n: 1, icon: '🔤', title: 'Буквы', sub: 'Польский алфавит', color: '#6a45ff',
+      done: cnt(LETTERS.map(l => l.up)), all: LETTERS.length },
+    { n: 2, icon: '👯', title: 'Звуки из двух букв', sub: 'sz · cz · rz · ci · si…', color: '#e0457b',
+      done: cnt(UNITS.map(u => u.key)), all: UNITS.length },
+  ];
   screen(
     h('header', { class: 'top' },
       h('div', { class: 'logo' }, 'Polski ', h('span', {}, 'ABC')),
       h('div', { class: 'total' }, '⭐ ' + total)),
+    h('button', { class: 'prompt', onclick: () => say([['ru', P.menu]]) }, '🔊 Что будем учить?'),
+    ...stages.map(st => h('button', { class: 'stage' + (st.done === st.all ? ' full' : ''), style: '--c:' + st.color, onclick: () => showStage(st.n) },
+      h('span', { class: 'st-icon' }, st.icon),
+      h('span', { class: 'st-txt' },
+        h('span', { class: 'st-num' }, 'Ступень ' + st.n),
+        h('span', { class: 'st-title' }, st.title),
+        h('span', { class: 'st-sub' }, st.sub),
+        h('span', { class: 'st-bar' }, h('i', { style: 'width:' + (st.done / st.all * 100) + '%' }))),
+      h('span', { class: 'st-cnt' }, st.done + '/' + st.all))),
+    h('button', { class: 'big-btn alt', onclick: showAlphabet }, '🔤 Весь алфавит'));
+}
+
+// Экран ступени: группы с плитками
+function showStage(n, stopVoice = true) {
+  if (stopVoice !== false) hush();
+  const dg = n === 2;
+  const items = dg ? UNITS : LETTERS;
+  const key = x => dg ? x.key : x.up;
+  const next = items.find(x => !prog.stars[key(x)]);
+  screen(
+    h('header', { class: 'ltop' },
+      h('button', { class: 'icon', onclick: showHome }, '←'),
+      h('div', { class: 'ttl' }, dg ? 'Звуки из двух букв' : 'Буквы'),
+      h('div', { class: 'icon', style: 'visibility:hidden' })),
     next && h('button', { class: 'big-btn', onclick: () => startLesson(next) },
-      next.kind === 'dg' ? '▶ Учить звук  ' + next.t : '▶ Учить букву  ' + next.up + next.lo),
-    h('div', { class: 'part' }, 'СТУПЕНЬ 1 · БУКВЫ'),
-    ...GROUPS.map((g, gi) => h('section', { class: 'grp', style: '--c:' + g.color },
+      dg ? '▶ Учить звук  ' + next.t : '▶ Учить букву  ' + next.up + next.lo),
+    ...(dg ? DGROUPS : GROUPS).map((g, gi) => h('section', { class: 'grp', style: '--c:' + g.color },
       h('button', { class: 'grp-title', onclick: () => say([['ru', g.say]]) },
         h('span', {}, g.icon + ' ' + g.name), h('span', {}, '🔊')),
-      h('div', { class: 'tiles' }, LETTERS.filter(l => l.g === gi).map(l => {
-        const s = prog.stars[l.up] || 0;
-        return h('button', { class: 'tile' + (s ? ' done' : '') + (l === next ? ' next' : ''), onclick: () => startLesson(l) },
-          h('span', { class: 'tl' }, l.up + l.lo),
+      h('div', { class: 'tiles' }, items.filter(x => x.g === gi).map(x => {
+        const s = prog.stars[key(x)] || 0;
+        return h('button', { class: 'tile' + (s ? ' done' : '') + (x === next ? ' next' : ''), onclick: () => startLesson(x) },
+          h('span', { class: 'tl' }, dg ? x.t : x.up + x.lo),
           h('span', { class: 'ts' }, s ? '⭐'.repeat(s) : ''));
       })))),
-    h('button', { class: 'big-btn alt', onclick: showAlphabet }, '🔤 Весь алфавит'),
-    h('div', { class: 'part' }, 'СТУПЕНЬ 2 · ЗВУКИ ИЗ ДВУХ БУКВ'),
-    ...DGROUPS.map((g, gi) => h('section', { class: 'grp', style: '--c:' + g.color },
-      h('button', { class: 'grp-title', onclick: () => say([['ru', g.say]]) },
-        h('span', {}, g.icon + ' ' + g.name), h('span', {}, '🔊')),
-      h('div', { class: 'tiles' }, UNITS.filter(u => u.g === gi).map(u => {
-        const s = prog.stars[u.key] || 0;
-        return h('button', { class: 'tile' + (s ? ' done' : '') + (u === next ? ' next' : ''), onclick: () => startLesson(u) },
-          h('span', { class: 'tl' }, u.t),
-          h('span', { class: 'ts' }, s ? '⭐'.repeat(s) : ''));
-      })))));
+    !dg && h('button', { class: 'big-btn alt', onclick: showAlphabet }, '🔤 Весь алфавит'));
 }
+const stageOf = L => L.kind === 'dg' ? 2 : 1;
 
 function showAlphabet() {
   const intro = () => say([['ru', P.abc]]);
@@ -492,7 +525,7 @@ function startLesson(L) {
   const body = h('main', { class: 'lbody' });
   screen(
     h('header', { class: 'ltop' },
-      h('button', { class: 'icon', onclick: showHome }, '✕'),
+      h('button', { class: 'icon', onclick: () => showStage(stageOf(L)) }, '✕'),
       h('div', { class: 'bar' }, fill),
       h('button', { class: 'icon', onclick: () => cur && cur.speak() }, '🔊')),
     body);
@@ -730,7 +763,7 @@ function showDone(L, stars) {
     h('h2', {}, 'Молодец!'),
     nx && h('button', { class: 'big-btn', onclick: () => startLesson(nx) },
       'Дальше: ' + (nx.kind === 'dg' ? nx.t : nx.up + nx.lo) + ' ➜'),
-    h('button', { class: 'big-btn alt', onclick: showHome }, '🏠 Домой')));
+    h('button', { class: 'big-btn alt', onclick: () => showStage(stageOf(L)) }, '🏠 К урокам')));
   good();
   say([['ru', stars === 3 ? P.done3 : dg ? P.doneDg : P.done]]);
 }

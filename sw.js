@@ -1,6 +1,6 @@
 // Работа без интернета: всё, что приложение загрузило один раз, берётся из кэша.
 // При открытии с интернетом кэш тихо обновляется (новая версия появится со следующего запуска).
-const CACHE = 'polski-abc-v7';
+const CACHE = 'polski-abc-v8';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

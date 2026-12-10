@@ -16,7 +16,11 @@ VOICES = {
     'ru': 'ycbyWsnf4hqZgdpKHqiU',  # Rina — тёплый, выразительный (русский)
     'pl': 'Bz1e1clEKwgN71Vx7cxj',  # Asia — тёплый, дружелюбный (польский)
 }
-MODEL = 'eleven_multilingual_v2'
+# Модель для каждого языка. Русский: flash v2.5 с явным языком — без акцента («супер», а не «супэр»).
+MODELS = {
+    'ru': ('eleven_flash_v2_5', 'ru'),
+    'pl': ('eleven_multilingual_v2', None),
+}
 FORMAT = 'mp3_44100_64'
 SETTINGS = {'stability': 0.6, 'similarity_boost': 0.8}
 
@@ -34,11 +38,19 @@ def phrases():
 
 
 def fname(lang, text):
-    return hashlib.sha1(f'{lang}|{text}'.encode()).hexdigest()[:12] + '.mp3'
+    # Имя файла зависит от модели: при смене модели файлы получают новые имена,
+    # и телефоны не берут старые записи из кэша.
+    model = MODELS[lang][0]
+    tag = '' if model == 'eleven_multilingual_v2' else model + '|'
+    return hashlib.sha1(f'{lang}|{tag}{text}'.encode()).hexdigest()[:12] + '.mp3'
 
 
 def tts(key, lang, text, path):
-    body = json.dumps({'text': text, 'model_id': MODEL, 'voice_settings': SETTINGS}).encode()
+    model, code = MODELS[lang]
+    b = {'text': text, 'model_id': model, 'voice_settings': SETTINGS}
+    if code:
+        b['language_code'] = code
+    body = json.dumps(b).encode()
     req = urllib.request.Request(
         f'https://api.elevenlabs.io/v1/text-to-speech/{VOICES[lang]}?output_format={FORMAT}',
         data=body, headers={'xi-api-key': key, 'Content-Type': 'application/json'})

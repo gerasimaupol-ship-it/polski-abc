@@ -50,6 +50,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .help .big-btn{margin-top:6px;font-size:19px;padding:14px}
 
 .one-tap:empty{display:none}
+.link-box .url{font-size:17px;font-weight:800;color:var(--brand);word-break:break-all;-webkit-user-select:text;user-select:text;background:#f4f0ff;border-radius:12px;padding:10px 12px}
 .help-ok{margin:0;background:#e3f7ee;color:#127a52;border-radius:18px;padding:12px 14px;font-size:17px;font-weight:900;text-align:center}
 
 /* Главная */
@@ -491,19 +492,43 @@ function showStart() {
 }
 
 // Помощь для родителей: установка на телефон и проверка звука
+const APP_URL = 'https://gerasimaupol-ship-it.github.io/polski-abc/';
+// Копирование ссылки в одно касание (с запасным способом для старых телефонов)
+async function copyLink() {
+  try { await navigator.clipboard.writeText(APP_URL); return true; } catch (e) {}
+  try {
+    const t = document.createElement('textarea');
+    t.value = APP_URL; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(t); t.select(); t.setSelectionRange(0, APP_URL.length);
+    const ok = document.execCommand('copy'); t.remove(); return ok;
+  } catch (e) { return false; }
+}
+
 function showHelp() {
   hush();
   const info = h('div', { class: 'info' });
+  const copied = h('p', { class: 'help-ok', style: 'display:none' });
+  const linkBox = h('section', { class: 'help link-box' },
+    h('h3', {}, '🔗 Ссылка на приложение'),
+    h('div', { class: 'url' }, APP_URL.replace('https://', '')),
+    h('button', { class: 'big-btn', onclick: async () => {
+      const ok = await copyLink();
+      copied.style.display = '';
+      copied.textContent = ok
+        ? '✅ Ссылка скопирована. Откройте Safari (на Android — Chrome), нажмите на адресную строку и выберите «Вставить и перейти».'
+        : 'Не получилось скопировать. Нажмите на ссылку выше и удерживайте палец, затем выберите «Скопировать».';
+    } }, '📋 Скопировать ссылку'),
+    copied);
   const ios = h('section', { class: 'help' },
     h('h3', {}, '📱 iPhone'),
     h('ol', {},
-      h('li', {}, 'Откройте эту страницу в ', h('b', {}, 'Safari'), '.'),
+      h('li', {}, 'Откройте ссылку в ', h('b', {}, 'Safari'), '. Если страница открылась в другом месте (Telegram, WhatsApp, Chrome), скопируйте ссылку кнопкой выше и вставьте в Safari.'),
       h('li', {}, 'Нажмите ', h('b', {}, '«Поделиться»'), ' (квадрат со стрелкой вверх).'),
       h('li', {}, 'Выберите ', h('b', {}, '«На экран Домой»'), ', затем ', h('b', {}, '«Добавить»'), '.')));
   const android = h('section', { class: 'help' },
     h('h3', {}, '🤖 Android'),
     h('ol', {},
-      h('li', {}, 'Откройте эту страницу в ', h('b', {}, 'Chrome'), '.'),
+      h('li', {}, 'Откройте ссылку в ', h('b', {}, 'Chrome'), '. Если страница открылась в другом месте, скопируйте ссылку кнопкой выше и вставьте в Chrome.'),
       h('li', {}, 'Нажмите ', h('b', {}, '⋮'), ' (три точки справа вверху).'),
       h('li', {}, 'Выберите ', h('b', {}, '«Установить приложение»'), ' или ', h('b', {}, '«Добавить на главный экран»'), '.')));
   // Кнопка установки в одно касание (появляется, только если Chrome на Android это разрешает)
@@ -522,8 +547,9 @@ function showHelp() {
   const install = [
     oneTap,
     h('p', { class: 'help-lead' }, INSTALLED
-      ? 'На этом телефоне приложение уже установлено. Инструкция пригодится, чтобы поставить его на другой телефон: откройте там ссылку gerasimaupol-ship-it.github.io/polski-abc'
+      ? 'На этом телефоне приложение уже установлено. Инструкция пригодится, чтобы поставить его на другой телефон: скопируйте ссылку ниже и отправьте её.'
       : 'Приложение ставится на телефон прямо с этой страницы, без App Store и Google Play. На экране появится иконка Polski ABC.'),
+    linkBox,
     ...(IS_IOS ? [ios, android] : [android, ios]),
     h('section', { class: 'help' },
       h('h3', {}, '📶 Без интернета'),
@@ -823,6 +849,9 @@ async function tracer(wrap, ch, onPass) {
   const y = S / 2 - (mt.actualBoundingBoxDescent - mt.actualBoundingBoxAscent) / 2;
   const TW = S * 0.09;   // ширина «дорожки»
   const BW = TW * 0.75;  // ширина следа пальца
+  // Для зачёта палец считается «толще», чем рисуемый след: буква засчитывается,
+  // если вести пальцем где-то по дорожке, а не закрашивать линию буквы по всей ширине.
+  const HIT_W = TW * 1.3;
 
   function glyph(ctx, sc, track, fill, trackColor) {
     ctx.save(); ctx.setTransform(sc, 0, 0, sc, 0, 0);
@@ -850,7 +879,7 @@ async function tracer(wrap, ch, onPass) {
   const core2 = CORE2.reduce((a, b) => a + b, 0);
   // Самый большой связный кусок буквы, которого палец не коснулся
   function biggestGap() {
-    const U = mask(c => strokes.forEach(s => drawStroke(c, s, sc2)), N2);
+    const U = mask(c => strokes.forEach(s => drawStroke(c, s, sc2, HIT_W)), N2);
     const seen = new Uint8Array(N2 * N2);
     let best = 0;
     for (let i = 0; i < N2 * N2; i++) {
@@ -872,9 +901,9 @@ async function tracer(wrap, ch, onPass) {
 
   let strokes = [], curS = null, passed = false;
   const ic = ink.getContext('2d');
-  function drawStroke(ctx, s, scale) {
+  function drawStroke(ctx, s, scale, w = BW) {
     ctx.save(); ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.lineWidth = BW; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#6a45ff';
+    ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#6a45ff';
     ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]);
     for (let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]);
     if (s.length === 1) ctx.lineTo(s[0][0] + 0.1, s[0][1]);
@@ -895,10 +924,11 @@ async function tracer(wrap, ch, onPass) {
   ink.addEventListener('pointercancel', end);
 
   function score() {
-    const U = mask(c => strokes.forEach(s => drawStroke(c, s, sc)));
+    const U = mask(c => strokes.forEach(s => drawStroke(c, s, sc)));          // настоящий след — для точности
+    const W = mask(c => strokes.forEach(s => drawStroke(c, s, sc, HIT_W)));   // «толстый» след — для заполнения
     let cc = 0, cu = 0, u = 0, ut = 0;
     for (let i = 0; i < N * N; i++) {
-      if (CORE[i]) { cc++; if (U[i]) cu++; }
+      if (CORE[i]) { cc++; if (W[i]) cu++; }
       if (U[i]) { u++; if (TRACK[i]) ut++; }
     }
     return { cov: cc ? cu / cc : 0, prec: u ? ut / u : 0, gap: biggestGap() };

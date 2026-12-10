@@ -58,6 +58,42 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .cheer-ru{font-size:20px;font-weight:800;color:var(--muted);margin-top:4px}
 @keyframes cheer{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
 
+/* Профиль */
+.me{display:flex;align-items:center;gap:8px;min-width:0;text-align:left}
+.me-a{font-size:34px;background:#fff;border-radius:50%;width:48px;height:48px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 var(--line);flex:none}
+.me-n{font-size:21px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.name-in{font:inherit;font-size:24px;font-weight:800;padding:12px 14px;border-radius:16px;border:3px solid var(--line);background:#fffdf9;color:var(--ink);width:100%;-webkit-user-select:text;user-select:text}
+.name-in:focus{outline:none;border-color:var(--brand)}
+.sex-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sex-btn{background:#fffdf9;border:3px solid var(--line);border-radius:20px;padding:12px 6px;font-size:19px;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:4px}
+.sex-btn.on{border-color:var(--brand);background:#f1ecff;color:var(--brand-d)}
+.sex-i{font-size:48px}
+.help-small{font-size:14px !important;color:var(--muted)}
+
+/* Огонёк */
+.chips{display:flex;gap:8px}
+.total.dim{filter:grayscale(1);opacity:.6}
+.day-card{width:100%;background:#fff3e0;color:#b45309;border-radius:20px;padding:12px 14px;font-size:17px;font-weight:900;text-align:left;box-shadow:0 3px 0 #f6dcb8}
+.day-card.ok{background:#e3f7ee;color:#127a52;box-shadow:0 3px 0 #bfe8d4}
+.day-card.ice{background:#e6f4ff;color:#1d6fb8;box-shadow:0 3px 0 #c4e2fb}
+.earned{font-size:20px;font-weight:900;color:#b7791f}
+.day-win{display:flex;align-items:center;gap:12px;background:#fff3e0;color:#b45309;border-radius:22px;padding:12px 18px;font-size:17px;font-weight:800;text-align:left;box-shadow:0 4px 0 #f6dcb8;animation:pop .6s}
+.day-win b{font-size:22px}
+.fire{font-size:44px}
+.streak-big{text-align:center;background:#fff;border-radius:28px;padding:16px;box-shadow:0 4px 0 var(--line)}
+.streak-big.dim .fire-big{filter:grayscale(1);opacity:.45}
+.fire-big{font-size:72px;line-height:1}
+.streak-n{font-size:64px;font-weight:900;line-height:1;color:#f26a2e}
+.streak-t{font-size:22px;font-weight:900}
+.streak-s{font-size:16px;font-weight:800;color:var(--muted);margin-top:8px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.wd{background:#fff;border-radius:14px;padding:6px 0;display:flex;flex-direction:column;align-items:center;box-shadow:0 3px 0 var(--line);min-height:62px}
+.wd-n{font-size:13px;font-weight:900;color:var(--muted)}
+.wd-i{font-size:24px;line-height:1.4;color:#d9cfc0;font-weight:900}
+.wd.on{background:#fff3e0}.wd.ice{background:#e6f4ff}
+.wd.today{outline:3px solid #f26a2e}
+.wallet{display:flex;justify-content:space-between;font-size:18px;font-weight:800;flex-wrap:wrap;gap:6px}
+
 /* Главная */
 .top{display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:28px;font-weight:900}.logo span{color:var(--red)}
@@ -201,7 +237,8 @@ const ORDER = 'AĄBCĆDEĘFGHIJKLŁMNŃOÓPRSŚTUWYZŹŻ';
 
 const GROUPS = [
   { name: 'Буквы-друзья', icon: '🤝', color: '#1fa774', say: 'Буквы-друзья. Они такие же, как русские буквы.' },
-  { name: 'Буквы-обманщики', icon: '🦊', color: '#f26a2e', say: 'Буквы-обманщики. Они похожи на русские, но читаются по-другому. Будь внимательным!' },
+  { name: 'Буквы-обманщики', icon: '🦊', color: '#f26a2e', say: 'Буквы-обманщики. Они похожи на русские, но читаются по-другому. Будь внимательным!',
+    sayF: 'Буквы-обманщики. Они похожи на русские, но читаются по-другому. Будь внимательной!' },
   { name: 'Новые буквы', icon: '✨', color: '#2f7cf0', say: 'Новые буквы. Таких букв в русском алфавите нет.' },
   { name: 'Польские буквы', icon: '🇵🇱', color: '#a24ee8', say: 'Особые польские буквы: с хвостиками, чёрточками и точками.' },
 ];
@@ -281,6 +318,10 @@ const P = {
   picDg: 'Прочитай слово и найди картинку.',
   doneDg: 'Молодец! Звук выучен.',
   menu: 'Выбери, что будем учить.',
+  meet: 'Давай познакомимся! Попроси взрослого помочь.',
+  dayDone: 'Задание на сегодня выполнено! Огонёк горит.',
+  streakInfo: 'Учись каждый день, и огонёк будет расти. Если пропустишь день, огонёк погаснет. Заморозка спасёт его.',
+  freezeBought: 'Заморозка куплена!',
 };
 // Те же задания по-польски: звучат сразу после русской фразы.
 // Задания «выбери русскую букву» (read, readDg) по-польски не повторяются.
@@ -304,6 +345,8 @@ const P_PL = {
   picDg: 'Przeczytaj słowo i znajdź obrazek.',
   doneDg: 'Brawo! Znasz już ten dźwięk.',
   menu: 'Wybierz, czego będziemy się uczyć.',
+  dayDone: 'Zadanie na dziś wykonane!',
+  freezeBought: 'Kupione!',
 };
 // Фраза по-русски, затем по-польски (если перевод есть)
 const both = k => P_PL[k] ? [['ru', P[k]], ['pl', P_PL[k]]] : [['ru', P[k]]];
@@ -316,7 +359,7 @@ function allPhrases() {
     ...Object.values(P).map(t => ['ru', t]),
     ...Object.values(P_PL).map(t => ['pl', t]),
     ...PRAISE.map(([pl]) => ['pl', pl]),
-    ...GROUPS.map(g => ['ru', g.say]),
+    ...GROUPS.flatMap(g => [['ru', g.say], ...(g.sayF ? [['ru', g.sayF]] : [])]),
     ...LETTERS.flatMap(L => [['ru', L.hint], ['ru', hearText(L)], ['pl', L.word], ['pl', L.name], ['pl', introPl(L)], ['pl', hearPl(L)]]),
     ...DGROUPS.map(g => ['ru', g.say]),
     ...UNITS.flatMap(U => [['ru', U.hint], ['ru', hearDg(U)], ['pl', U.w1], ['pl', U.w2]]),
@@ -365,6 +408,45 @@ const KEY = 'polski-abc-v1';
 let prog = { stars: {} };
 try { prog = JSON.parse(localStorage.getItem(KEY)) || prog; } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(prog)); } catch (e) {} }
+
+// ---------- ударный режим (огонёк) ----------
+// Цель дня: пройти хотя бы один урок. Дни подряд = огонёк.
+// Звёзды за уроки копятся в «копилке»; за них можно купить заморозку,
+// которая сама спасает огонёк, если день пропущен.
+const FREEZE_PRICE = 10, FREEZE_MAX = 2;
+const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const addDays = (key, n) => { const [y, m, d] = key.split('-').map(Number); return dayKey(new Date(y, m - 1, d + n)); };
+prog.days = prog.days || [];      // дни, когда цель выполнена
+prog.frozen = prog.frozen || [];  // дни, спасённые заморозкой
+prog.freezes = prog.freezes || 0;
+if (prog.wallet == null) prog.wallet = Object.values(prog.stars).reduce((a, b) => a + b, 0); // старым пользователям — уже заработанные звёзды
+const isActive = k => prog.days.includes(k) || prog.frozen.includes(k);
+const doneToday = () => prog.days.includes(dayKey());
+function streak() {
+  let k = doneToday() ? dayKey() : addDays(dayKey(), -1), n = 0;
+  while (isActive(k)) { if (prog.days.includes(k)) n++; k = addDays(k, -1); }
+  return n; // дни с заморозкой не прибавляют, но и не рвут цепочку
+}
+// При запуске: если вчера (и раньше) пропущено, а заморозок хватает — тратим их
+let freezeNews = 0;
+function applyFreezes() {
+  const last = [...prog.days, ...prog.frozen].sort().pop();
+  if (!last) return;
+  const missed = [];
+  for (let k = addDays(last, 1); k < dayKey(); k = addDays(k, 1)) missed.push(k);
+  if (missed.length && missed.length <= prog.freezes && streak() === 0 && prog.days.length) {
+    prog.freezes -= missed.length; prog.frozen.push(...missed); freezeNews = missed.length; save();
+  }
+}
+applyFreezes();
+// Урок пройден: звёзды в копилку, день засчитан. Возвращает true, если цель дня выполнена только что.
+function lessonDone(stars) {
+  prog.wallet += stars;
+  const first = !doneToday();
+  if (first) prog.days.push(dayKey());
+  save();
+  return first;
+}
 
 // ---------- звуки ----------
 let actx;
@@ -495,16 +577,52 @@ let installEvt = null, onInstallChange = null;
 window.addEventListener('beforeinstallprompt', e => { installEvt = e; if (onInstallChange) onInstallChange(); });
 window.addEventListener('appinstalled', () => { installEvt = null; if (onInstallChange) onInstallChange(true); });
 
+// ---------- знакомство: имя и пол ----------
+const isGirl = () => prog.sex === 'f';
+const avatar = () => isGirl() ? '👧' : prog.sex === 'm' ? '👦' : '🙂';
+function showProfile(first) {
+  let sex = prog.sex || null;
+  const input = h('input', { class: 'name-in', type: 'text', maxlength: '20', placeholder: 'Имя', autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'done' });
+  input.value = prog.name || '';
+  const pickBtn = (val, icon, label) => {
+    const b = h('button', { class: 'sex-btn' + (sex === val ? ' on' : ''), onclick: () => {
+      sex = val; document.querySelectorAll('.sex-btn').forEach(x => x.classList.remove('on')); b.classList.add('on'); err.textContent = '';
+    } }, h('span', { class: 'sex-i' }, icon), label);
+    return b;
+  };
+  const err = h('div', { class: 'warn' });
+  screen(
+    h('header', { class: 'ltop' },
+      first ? h('div', { class: 'icon', style: 'visibility:hidden' }) : h('button', { class: 'icon', onclick: showHome }, '←'),
+      h('div', { class: 'ttl' }, first ? 'Давай познакомимся' : 'Профиль'),
+      h('button', { class: 'icon', onclick: () => say(both('meet')) }, '🔊')),
+    h('section', { class: 'help' },
+      h('h3', {}, 'Как зовут ученика?'),
+      input),
+    h('section', { class: 'help' },
+      h('h3', {}, 'Кто будет учиться?'),
+      h('div', { class: 'sex-row' }, pickBtn('m', '👦', 'Мальчик'), pickBtn('f', '👧', 'Девочка')),
+      h('p', { class: 'help-small' }, 'Нужно, чтобы приложение правильно обращалось к ребёнку по-русски.')),
+    err,
+    h('button', { class: 'big-btn', style: 'margin-top:auto', onclick: () => {
+      if (!sex) { bad(); err.textContent = 'Выберите: мальчик или девочка.'; return; }
+      prog.name = input.value.trim().replace(/\s+/g, ' ').slice(0, 20);
+      prog.sex = sex; save(); good();
+      showHome();
+    } }, first ? 'Готово ➜' : 'Сохранить'));
+  if (first) say(both('meet'));
+}
+
 function showStart() {
   onInstallChange = null;
   screen(h('div', { class: 'start' },
     h('div', { class: 'hero' }, '🇵🇱'),
     h('h1', {}, 'Polski ', h('span', {}, 'ABC')),
-    h('p', { class: 'sub' }, h('span', { class: 'pl' }, 'Uczymy się polskiego!'), h('br'), 'Учим польский язык'),
+    h('p', { class: 'sub' }, h('span', { class: 'pl' }, (prog.name ? 'Cześć, ' + prog.name + '! ' : '') + 'Uczymy się polskiego!'), h('br'), 'Учим польский язык'),
     h('button', { class: 'big-btn', onclick: () => {
       unlockAudio();
       say([['pl', P_PL.hello]]); // сразу в момент нажатия
-      showHome(false);
+      if (prog.sex) showHome(false); else showProfile(true);
     } }, h('span', { class: 'go-pl' }, '▶ Zaczynamy!'), h('span', { class: 'go-ru' }, 'Начать')),
     h('button', { class: 'big-btn alt', onclick: showHelp }, '📲 Как установить')));
 }
@@ -601,7 +719,6 @@ function showHelp() {
 // Главная: выбор раздела
 function showHome(stopVoice = true) {
   if (stopVoice !== false) hush();
-  const total = Object.values(prog.stars).reduce((a, b) => a + b, 0);
   const cnt = keys => keys.filter(k => prog.stars[k]).length;
   const stages = [
     { n: 1, icon: '🔤', title: 'Буквы', sub: 'Польский алфавит', color: '#6a45ff',
@@ -611,8 +728,16 @@ function showHome(stopVoice = true) {
   ];
   screen(
     h('header', { class: 'top' },
-      h('div', { class: 'logo' }, 'Polski ', h('span', {}, 'ABC')),
-      h('div', { class: 'total' }, '⭐ ' + total)),
+      h('button', { class: 'me', onclick: () => showProfile(false) },
+        h('span', { class: 'me-a' }, avatar()),
+        h('span', { class: 'me-n' }, prog.name ? 'Cześć, ' + prog.name + '!' : 'Cześć!')),
+      h('div', { class: 'chips' },
+        h('button', { class: 'total' + (doneToday() ? '' : ' dim'), onclick: showStreak }, '🔥 ' + streak()),
+        h('button', { class: 'total', onclick: showStreak }, '⭐ ' + prog.wallet))),
+    freezeNews && h('button', { class: 'day-card ice', onclick: showStreak },
+      '🧊 Заморозка спасла огонёк! Пропущенных дней: ' + freezeNews),
+    h('button', { class: 'day-card' + (doneToday() ? ' ok' : ''), onclick: showStreak },
+      doneToday() ? '✅ Сегодня задание выполнено. Огонёк горит!' : '🔥 Задание на сегодня: пройди один урок'),
     h('button', { class: 'prompt', onclick: () => say(both('menu')) }, '🔊 Что будем учить?'),
     ...stages.map(st => h('button', { class: 'stage' + (st.done === st.all ? ' full' : ''), style: '--c:' + st.color, onclick: () => showStage(st.n) },
       h('span', { class: 'st-icon' }, st.icon),
@@ -640,7 +765,7 @@ function showStage(n, stopVoice = true) {
     next && h('button', { class: 'big-btn', onclick: () => startLesson(next) },
       dg ? '▶ Учить звук  ' + next.t : '▶ Учить букву  ' + next.up + next.lo),
     ...(dg ? DGROUPS : GROUPS).map((g, gi) => h('section', { class: 'grp', style: '--c:' + g.color },
-      h('button', { class: 'grp-title', onclick: () => say([['ru', g.say]]) },
+      h('button', { class: 'grp-title', onclick: () => say([['ru', (isGirl() && g.sayF) || g.say]]) },
         h('span', {}, g.icon + ' ' + g.name), h('span', {}, '🔊')),
       h('div', { class: 'tiles' }, items.filter(x => x.g === gi).map(x => {
         const s = prog.stars[key(x)] || 0;
@@ -709,8 +834,8 @@ function startLesson(L) {
     const stars = mistakes <= 1 ? 3 : mistakes <= 3 ? 2 : 1;
     const k = dg ? L.key : L.up;
     prog.stars[k] = Math.max(prog.stars[k] || 0, stars);
-    save();
-    setTimeout(() => showDone(L, stars), 300);
+    const dayGoal = lessonDone(stars);
+    setTimeout(() => showDone(L, stars, dayGoal), 300);
   }
   show();
 }
@@ -966,18 +1091,67 @@ async function tracer(wrap, ch, onPass) {
   return { clear() { if (!passed) { strokes = []; redraw(); wrap.dispatchEvent(new CustomEvent('trace', { detail: false })); } }, check, score };
 }
 
-function showDone(L, stars) {
+function showDone(L, stars, dayGoal) {
   const dg = L.kind === 'dg';
   const nx = dg ? UNITS[L.idx + 1] : (LETTERS[L.idx + 1] || UNITS[0]);
   screen(h('div', { class: 'done' },
     h('div', { class: 'stars' }, [1, 2, 3].map(k => h('span', { class: k <= stars ? 'on' : '' }, '★'))),
     h('div', { class: 'show pr' }, dg ? L.t : L.up + L.lo),
-    h('h2', {}, 'Молодец!'),
+    h('h2', {}, prog.name ? 'Молодец, ' + prog.name + '!' : 'Молодец!'),
+    h('div', { class: 'earned' }, '+' + stars + ' ⭐ в копилку'),
+    dayGoal && h('button', { class: 'day-win', onclick: showStreak },
+      h('span', { class: 'fire' }, '🔥'),
+      h('span', {}, h('b', {}, streak() + ' ' + daysWord(streak()) + ' подряд!'), h('br'), 'Задание на сегодня выполнено')),
     nx && h('button', { class: 'big-btn', onclick: () => startLesson(nx) },
       'Дальше: ' + (nx.kind === 'dg' ? nx.t : nx.up + nx.lo) + ' ➜'),
     h('button', { class: 'big-btn alt', onclick: () => showStage(stageOf(L)) }, '🏠 К урокам')));
   good();
-  say(both(stars === 3 ? 'done3' : dg ? 'doneDg' : 'done'));
+  say(dayGoal ? both('dayDone') : both(stars === 3 ? 'done3' : dg ? 'doneDg' : 'done'));
+}
+
+const daysWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; };
+
+// Экран огонька: дни подряд, неделя, копилка звёзд, заморозки
+function showStreak() {
+  hush();
+  const n = streak(), today = dayKey();
+  // неделя с понедельника
+  const d0 = new Date(); const shift = (d0.getDay() + 6) % 7;
+  const monday = addDays(today, -shift);
+  const names = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+  const week = names.map((nm, i) => {
+    const k = addDays(monday, i);
+    const st = prog.days.includes(k) ? 'on' : prog.frozen.includes(k) ? 'ice' : k === today ? 'today' : k < today ? 'miss' : '';
+    return h('div', { class: 'wd ' + st }, h('span', { class: 'wd-n' }, nm),
+      h('span', { class: 'wd-i' }, st === 'on' ? '🔥' : st === 'ice' ? '🧊' : st === 'miss' ? '·' : ''));
+  });
+  const msg = h('p', { class: 'help-ok', style: 'display:none' });
+  const canBuy = prog.wallet >= FREEZE_PRICE && prog.freezes < FREEZE_MAX;
+  screen(
+    h('header', { class: 'ltop' },
+      h('button', { class: 'icon', onclick: showHome }, '←'),
+      h('div', { class: 'ttl' }, 'Огонёк'),
+      h('button', { class: 'icon', onclick: () => say(both('streakInfo')) }, '🔊')),
+    h('div', { class: 'streak-big' + (doneToday() ? '' : ' dim') },
+      h('div', { class: 'fire-big' }, '🔥'),
+      h('div', { class: 'streak-n' }, n),
+      h('div', { class: 'streak-t' }, daysWord(n) + ' подряд'),
+      h('div', { class: 'streak-s' }, doneToday() ? '✅ Сегодня задание выполнено' : '⏳ Пройди сегодня один урок, чтобы огонёк не погас')),
+    h('div', { class: 'week' }, week),
+    h('section', { class: 'help' },
+      h('h3', {}, '🧊 Заморозка'),
+      h('p', {}, 'Если пропустить день, заморозка сама спасёт огонёк. Можно держать до ' + FREEZE_MAX + ' штук.'),
+      h('div', { class: 'wallet' },
+        h('span', {}, '⭐ В копилке: ', h('b', {}, prog.wallet)),
+        h('span', {}, '🧊 Есть: ', h('b', {}, prog.freezes + ' из ' + FREEZE_MAX))),
+      h('button', { class: 'big-btn' + (canBuy ? '' : ' alt'), onclick: () => {
+        if (prog.freezes >= FREEZE_MAX) { msg.style.display = ''; msg.textContent = 'У тебя уже ' + FREEZE_MAX + ' заморозки. Больше не нужно.'; return; }
+        if (prog.wallet < FREEZE_PRICE) { bad(); msg.style.display = ''; msg.textContent = 'Не хватает звёзд. Пройди ещё урок!'; return; }
+        prog.wallet -= FREEZE_PRICE; prog.freezes++; save(); good(); say(both('freezeBought'));
+        showStreak();
+      } }, '🧊 Купить заморозку за ' + FREEZE_PRICE + ' ⭐'),
+      msg),
+    h('button', { class: 'big-btn', onclick: showHome }, '▶ Учиться'));
 }
 
 // ---------- уроки «звуки из двух букв» ----------

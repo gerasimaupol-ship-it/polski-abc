@@ -589,34 +589,44 @@ function ttsSay(parts) {
 }
 
 // Разблокировка звука при нажатии (iPhone).
-// После выключения экрана iPhone «прерывает» звук страницы, и resume() часто не помогает.
-// Поэтому при первом же нажатии после этого создаём звук заново: в момент нажатия iPhone это разрешает.
-let unlocked = false;
-function unlockAudio() {
+// После выключения экрана iPhone «прерывает» звук страницы. Иногда он при этом честно
+// сообщает state = 'interrupted', а иногда пишет 'running', но звука нет. Поэтому после
+// любого ухода со страницы (экран погас, свернули приложение) при первом же нажатии
+// создаём звук заново: в момент нажатия iPhone это разрешает.
+let unlocked = false, ctxStale = false;
+function unlockAudio(fresh) {
   // iOS 17+: звук играет даже в беззвучном режиме
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   try {
-    if (actx && actx.state !== 'running') {
+    if (actx && (fresh || actx.state !== 'running')) {
       stopRec();
       try { actx.close(); } catch (e) {}
       actx = null;
     }
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    kick();
+  } catch (e) {}
+  unlocked = true; ctxStale = false;
+}
+// Возобновить звук и «толкнуть» его короткой тишиной — так старые iPhone открывают звук
+function kick() {
+  try {
     if (actx.state !== 'running') actx.resume().catch(() => {});
-    // короткая тишина в момент нажатия — старым iPhone так «открывается» звук
     const s = actx.createBufferSource(); s.buffer = actx.createBuffer(1, 1, 22050);
     s.connect(actx.destination); s.start(0);
   } catch (e) {}
-  unlocked = true;
 }
 document.addEventListener('pointerdown', () => {
-  if (!unlocked || !actx || actx.state !== 'running') unlockAudio();
+  if (!unlocked || !actx || ctxStale || actx.state !== 'running') unlockAudio(ctxStale);
 }, { capture: true });
-// Вернулись в приложение (экран включили, переключились обратно): пробуем продолжить звук сразу
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hush(); return; }
-  if (actx && actx.state !== 'running') actx.resume().catch(() => {});
-});
+// На части iPhone звук разрешается только при отпускании пальца — повторяем там
+const kickIfNeeded = () => { if (actx && actx.state !== 'running') kick(); };
+document.addEventListener('touchend', kickIfNeeded, { capture: true });
+document.addEventListener('click', kickIfNeeded, { capture: true });
+// Ушли со страницы (экран погас, свернули): останавливаем речь, при возвращении звук создастся заново
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); ctxStale = true; } });
+window.addEventListener('pagehide', () => { ctxStale = true; });
+document.addEventListener('freeze', () => { ctxStale = true; });
 
 // ---------- экраны ----------
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

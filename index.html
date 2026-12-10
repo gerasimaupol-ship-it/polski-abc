@@ -53,6 +53,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .link-box .url{font-size:17px;font-weight:800;color:var(--brand);word-break:break-all;-webkit-user-select:text;user-select:text;background:#f4f0ff;border-radius:12px;padding:10px 12px}
 .help-ok{margin:0;background:#e3f7ee;color:#127a52;border-radius:18px;padding:12px 14px;font-size:17px;font-weight:900;text-align:center}
 
+.cheer{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:50;background:#fff;border-radius:28px;padding:18px 34px 16px;text-align:center;box-shadow:0 8px 0 var(--line),0 12px 40px rgba(43,35,64,.18);border:4px solid var(--ok);pointer-events:none;animation:cheer 1.5s ease forwards}
+.cheer-pl{font-size:44px;font-weight:900;color:var(--ok);line-height:1.1}
+.cheer-ru{font-size:20px;font-weight:800;color:var(--muted);margin-top:4px}
+@keyframes cheer{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+
 /* Главная */
 .top{display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:28px;font-weight:900}.logo span{color:var(--red)}
@@ -217,8 +222,11 @@ const SIM = {
 // Русские буквы для задания «Как читается?»
 const CYR = ['А','О','Э','К','М','Т','П','Ц','Б','Х','Ы','Н','У','Р','Д','Ф','Г','И','Й','Л','С','В','З','Ж','Ч','Ш','Е'];
 
-const PRAISE = ['Молодец!', 'Верно!', 'Отлично!', 'Супер!', 'Правильно!', 'Здорово!'];
-const PRAISE_PL = ['Brawo!', 'Dobrze!', 'Świetnie!', 'Super!', 'Doskonale!', 'Wspaniale!'];
+// Похвала за правильный ответ: звучит по-польски, на экране польское слово и перевод
+const PRAISE = [
+  ['Brawo!', 'Браво!'], ['Dobrze!', 'Хорошо!'], ['Świetnie!', 'Отлично!'],
+  ['Super!', 'Супер!'], ['Doskonale!', 'Превосходно!'], ['Wspaniale!', 'Замечательно!'],
+];
 
 // ---------- Ступень 2: звуки из двух букв ----------
 // [буквы, группа, русский звук, как произнести звук (для голоса), подсказка по-русски (без латиницы),
@@ -307,8 +315,7 @@ function allPhrases() {
   return [
     ...Object.values(P).map(t => ['ru', t]),
     ...Object.values(P_PL).map(t => ['pl', t]),
-    ...PRAISE.map(t => ['ru', t]),
-    ...PRAISE_PL.map(t => ['pl', t]),
+    ...PRAISE.map(([pl]) => ['pl', pl]),
     ...GROUPS.map(g => ['ru', g.say]),
     ...LETTERS.flatMap(L => [['ru', L.hint], ['ru', hearText(L)], ['pl', L.word], ['pl', L.name], ['pl', introPl(L)], ['pl', hearPl(L)]]),
     ...DGROUPS.map(g => ['ru', g.say]),
@@ -337,8 +344,18 @@ function h(tag, props, ...kids) {
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.random() * a.length | 0];
 // Похвала и «попробуй ещё раз» по очереди: то по-русски, то по-польски
-let praiseN = 0, againN = 0;
-const praise = () => (praiseN++ % 2 ? ['pl', pick(PRAISE_PL)] : ['ru', pick(PRAISE)]);
+let againN = 0;
+// Возвращает польскую похвалу для say() и показывает её на экране с переводом
+let lastPraise = null;
+function praise() {
+  const [pl, ru] = pick(PRAISE.filter(p => p !== lastPraise));
+  lastPraise = PRAISE.find(p => p[0] === pl);
+  document.querySelectorAll('.cheer').forEach(e => e.remove());
+  const el = h('div', { class: 'cheer' }, h('div', { class: 'cheer-pl' }, pl), h('div', { class: 'cheer-ru' }, ru));
+  document.body.append(el);
+  setTimeout(() => el.remove(), 1500);
+  return ['pl', pl];
+}
 const again = () => (againN++ % 2 ? ['pl', P_PL.again] : ['ru', P.again]);
 function screen(...nodes) { app.replaceChildren(...nodes.filter(Boolean)); window.scrollTo(0, 0); }
 
@@ -662,10 +679,10 @@ function startLesson(L) {
   ];
   preload(dg
     ? [['ru', L.hint], ['pl', L.w1], ['pl', L.w2], ['ru', hearDg(L)], ['ru', P.readDg], ['ru', P.handDg],
-      ...both('wordDg'), ...both('picDg'), ...both('handDg'), ...both('again'), ...PRAISE.map(t => ['ru', t]), ...PRAISE_PL.map(t => ['pl', t])]
+      ...both('wordDg'), ...both('picDg'), ...both('handDg'), ...both('again'), ...PRAISE.map(([pl]) => ['pl', pl])]
     : [['ru', L.hint], ['pl', L.word], ['ru', hearText(L)], ['ru', P.read], ['ru', P.caseQ],
       ...both('handLo'), ...both('handUp'), ...both('traceUp'), ...both('traceLo'), ...both('caseQ'), ...both('again'),
-      ['pl', introPl(L)], ['pl', hearPl(L)], ...PRAISE.map(t => ['ru', t]), ...PRAISE_PL.map(t => ['pl', t])]);
+      ['pl', introPl(L)], ['pl', hearPl(L)], ...PRAISE.map(([pl]) => ['pl', pl])]);
   const fill = h('i');
   const body = h('main', { class: 'lbody' });
   screen(

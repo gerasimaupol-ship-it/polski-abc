@@ -317,8 +317,8 @@ const P = {
   wordDg: 'Послушай слово и найди, как оно пишется.',
   picDg: 'Прочитай слово и найди картинку.',
   doneDg: 'Молодец! Звук выучен.',
-  menu: 'Выбери, что будем учить.',
   meet: 'Давай познакомимся! Попроси взрослого помочь.',
+  challengeInfo: 'Челлендж! Учись каждый день, и огонёк будет расти. Попроси взрослого написать твоё имя.',
   dayDone: 'Задание на сегодня выполнено! Огонёк горит.',
   streakInfo: 'Учись каждый день, и огонёк будет расти. Если пропустишь день, огонёк погаснет. Заморозка спасёт его.',
   freezeBought: 'Заморозка куплена!',
@@ -344,7 +344,6 @@ const P_PL = {
   wordDg: 'Posłuchaj słowa i znajdź, jak się je pisze.',
   picDg: 'Przeczytaj słowo i znajdź obrazek.',
   doneDg: 'Brawo! Znasz już ten dźwięk.',
-  menu: 'Wybierz, czego będziemy się uczyć.',
   dayDone: 'Zadanie na dziś wykonane!',
   freezeBought: 'Kupione!',
 };
@@ -419,6 +418,7 @@ const addDays = (key, n) => { const [y, m, d] = key.split('-').map(Number); retu
 prog.days = prog.days || [];      // дни, когда цель выполнена
 prog.frozen = prog.frozen || [];  // дни, спасённые заморозкой
 prog.freezes = prog.freezes || 0;
+if (prog.challenge == null && prog.sex) prog.challenge = true; // кто уже заполнил имя — челлендж остаётся включённым
 if (prog.wallet == null) prog.wallet = Object.values(prog.stars).reduce((a, b) => a + b, 0); // старым пользователям — уже заработанные звёзды
 const isActive = k => prog.days.includes(k) || prog.frozen.includes(k);
 const doneToday = () => prog.days.includes(dayKey());
@@ -430,6 +430,7 @@ function streak() {
 // При запуске: если вчера (и раньше) пропущено, а заморозок хватает — тратим их
 let freezeNews = 0;
 function applyFreezes() {
+  if (!prog.challenge) return;
   const last = [...prog.days, ...prog.frozen].sort().pop();
   if (!last) return;
   const missed = [];
@@ -580,7 +581,9 @@ window.addEventListener('appinstalled', () => { installEvt = null; if (onInstall
 // ---------- знакомство: имя и пол ----------
 const isGirl = () => prog.sex === 'f';
 const avatar = () => isGirl() ? '👧' : prog.sex === 'm' ? '👦' : '🙂';
-function showProfile(first) {
+// Челлендж по желанию: экран включения (с именем и полом) и настройки
+function showProfile() {
+  const first = !prog.challenge;
   let sex = prog.sex || null;
   const input = h('input', { class: 'name-in', type: 'text', maxlength: '20', placeholder: 'Имя', autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'done' });
   input.value = prog.name || '';
@@ -593,9 +596,15 @@ function showProfile(first) {
   const err = h('div', { class: 'warn' });
   screen(
     h('header', { class: 'ltop' },
-      first ? h('div', { class: 'icon', style: 'visibility:hidden' }) : h('button', { class: 'icon', onclick: showHome }, '←'),
-      h('div', { class: 'ttl' }, first ? 'Давай познакомимся' : 'Профиль'),
-      h('button', { class: 'icon', onclick: () => say(both('meet')) }, '🔊')),
+      h('button', { class: 'icon', onclick: showHome }, '←'),
+      h('div', { class: 'ttl' }, '🔥 Челлендж'),
+      h('button', { class: 'icon', onclick: () => say(both(first ? 'challengeInfo' : 'meet')) }, '🔊')),
+    first && h('section', { class: 'help' },
+      h('h3', {}, 'Учимся каждый день'),
+      h('ul', {},
+        h('li', {}, 'Задание на день: пройти хотя бы один урок.'),
+        h('li', {}, 'Дни подряд зажигают 🔥 огонёк. Пропустишь день — огонёк погаснет.'),
+        h('li', {}, 'За уроки дают ⭐ звёзды. За 10 ⭐ можно купить 🧊 заморозку: она спасёт огонёк, если день пропущен.'))),
     h('section', { class: 'help' },
       h('h3', {}, 'Как зовут ученика?'),
       input),
@@ -607,10 +616,15 @@ function showProfile(first) {
     h('button', { class: 'big-btn', style: 'margin-top:auto', onclick: () => {
       if (!sex) { bad(); err.textContent = 'Выберите: мальчик или девочка.'; return; }
       prog.name = input.value.trim().replace(/\s+/g, ' ').slice(0, 20);
-      prog.sex = sex; save(); good();
+      prog.sex = sex;
+      if (first) { prog.challenge = true; if (!doneToday()) { /* огонёк начинается с сегодняшнего урока */ } }
+      save(); good();
       showHome();
-    } }, first ? 'Готово ➜' : 'Сохранить'));
-  if (first) say(both('meet'));
+    } }, first ? '🔥 Начать челлендж' : 'Сохранить'),
+    !first && h('button', { class: 'big-btn alt', onclick: () => {
+      prog.challenge = false; save(); showHome();
+    } }, 'Выключить челлендж'));
+  if (first) say(both('challengeInfo'));
 }
 
 function showStart() {
@@ -622,7 +636,7 @@ function showStart() {
     h('button', { class: 'big-btn', onclick: () => {
       unlockAudio();
       say([['pl', P_PL.hello]]); // сразу в момент нажатия
-      if (prog.sex) showHome(false); else showProfile(true);
+      showHome(false);
     } }, h('span', { class: 'go-pl' }, '▶ Zaczynamy!'), h('span', { class: 'go-ru' }, 'Начать')),
     h('button', { class: 'big-btn alt', onclick: showHelp }, '📲 Как установить')));
 }
@@ -727,18 +741,24 @@ function showHome(stopVoice = true) {
       done: cnt(UNITS.map(u => u.key)), all: UNITS.length },
   ];
   screen(
-    h('header', { class: 'top' },
-      h('button', { class: 'me', onclick: () => showProfile(false) },
-        h('span', { class: 'me-a' }, avatar()),
-        h('span', { class: 'me-n' }, prog.name ? 'Cześć, ' + prog.name + '!' : 'Cześć!')),
-      h('div', { class: 'chips' },
-        h('button', { class: 'total' + (doneToday() ? '' : ' dim'), onclick: showStreak }, '🔥 ' + streak()),
-        h('button', { class: 'total', onclick: showStreak }, '⭐ ' + prog.wallet))),
-    freezeNews && h('button', { class: 'day-card ice', onclick: showStreak },
-      '🧊 Заморозка спасла огонёк! Пропущенных дней: ' + freezeNews),
-    h('button', { class: 'day-card' + (doneToday() ? ' ok' : ''), onclick: showStreak },
-      doneToday() ? '✅ Сегодня задание выполнено. Огонёк горит!' : '🔥 Задание на сегодня: пройди один урок'),
-    h('button', { class: 'prompt', onclick: () => say(both('menu')) }, '🔊 Что будем учить?'),
+    ...(prog.challenge ? [
+      h('header', { class: 'top' },
+        h('button', { class: 'me', onclick: showProfile },
+          h('span', { class: 'me-a' }, avatar()),
+          h('span', { class: 'me-n' }, prog.name ? 'Cześć, ' + prog.name + '!' : 'Cześć!')),
+        h('div', { class: 'chips' },
+          h('button', { class: 'total' + (doneToday() ? '' : ' dim'), onclick: showStreak }, '🔥 ' + streak()),
+          h('button', { class: 'total', onclick: showStreak }, '⭐ ' + prog.wallet))),
+      freezeNews && h('button', { class: 'day-card ice', onclick: showStreak },
+        '🧊 Заморозка спасла огонёк! Пропущенных дней: ' + freezeNews),
+      h('button', { class: 'day-card' + (doneToday() ? ' ok' : ''), onclick: showStreak },
+        doneToday() ? '✅ Сегодня задание выполнено. Огонёк горит!' : '🔥 Задание на сегодня: пройди один урок'),
+    ] : [
+      h('header', { class: 'top' },
+        h('div', { class: 'logo' }, 'Polski ', h('span', {}, 'ABC'))),
+      h('button', { class: 'day-card', onclick: showProfile },
+        '🔥 Челлендж: учиться каждый день, собирать звёзды и огонёк ➜'),
+    ]),
     ...stages.map(st => h('button', { class: 'stage' + (st.done === st.all ? ' full' : ''), style: '--c:' + st.color, onclick: () => showStage(st.n) },
       h('span', { class: 'st-icon' }, st.icon),
       h('span', { class: 'st-txt' },
@@ -1098,15 +1118,15 @@ function showDone(L, stars, dayGoal) {
     h('div', { class: 'stars' }, [1, 2, 3].map(k => h('span', { class: k <= stars ? 'on' : '' }, '★'))),
     h('div', { class: 'show pr' }, dg ? L.t : L.up + L.lo),
     h('h2', {}, prog.name ? 'Молодец, ' + prog.name + '!' : 'Молодец!'),
-    h('div', { class: 'earned' }, '+' + stars + ' ⭐ в копилку'),
-    dayGoal && h('button', { class: 'day-win', onclick: showStreak },
+    prog.challenge && h('div', { class: 'earned' }, '+' + stars + ' ⭐ в копилку'),
+    dayGoal && prog.challenge && h('button', { class: 'day-win', onclick: showStreak },
       h('span', { class: 'fire' }, '🔥'),
       h('span', {}, h('b', {}, streak() + ' ' + daysWord(streak()) + ' подряд!'), h('br'), 'Задание на сегодня выполнено')),
     nx && h('button', { class: 'big-btn', onclick: () => startLesson(nx) },
       'Дальше: ' + (nx.kind === 'dg' ? nx.t : nx.up + nx.lo) + ' ➜'),
     h('button', { class: 'big-btn alt', onclick: () => showStage(stageOf(L)) }, '🏠 К урокам')));
   good();
-  say(dayGoal ? both('dayDone') : both(stars === 3 ? 'done3' : dg ? 'doneDg' : 'done'));
+  say(dayGoal && prog.challenge ? both('dayDone') : both(stars === 3 ? 'done3' : dg ? 'doneDg' : 'done'));
 }
 
 const daysWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; };

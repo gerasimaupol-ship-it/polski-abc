@@ -477,8 +477,7 @@ function showStart() {
       say([['pl', P_PL.hello]]); // сразу в момент нажатия
       showHome(false);
     } }, h('span', { class: 'go-pl' }, '▶ Zaczynamy!'), h('span', { class: 'go-ru' }, 'Начать')),
-    h('button', { class: 'big-btn alt', onclick: showHelp },
-      INSTALLED ? '❓ Если нет звука' : '📲 Как установить')));
+    h('button', { class: 'big-btn alt', onclick: showHelp }, '📲 Как установить')));
 }
 
 // Помощь для родителей: установка на телефон и проверка звука
@@ -497,8 +496,10 @@ function showHelp() {
       h('li', {}, 'Откройте эту страницу в ', h('b', {}, 'Chrome'), '.'),
       h('li', {}, 'Нажмите ', h('b', {}, '⋮'), ' (три точки справа вверху).'),
       h('li', {}, 'Выберите ', h('b', {}, '«Установить приложение»'), ' или ', h('b', {}, '«Добавить на главный экран»'), '.')));
-  const install = !INSTALLED && [
-    h('p', { class: 'help-lead' }, 'Приложение ставится на телефон прямо с этой страницы, без App Store и Google Play. На экране появится иконка Polski ABC.'),
+  const install = [
+    h('p', { class: 'help-lead' }, INSTALLED
+      ? 'На этом телефоне приложение уже установлено. Инструкция пригодится, чтобы поставить его на другой телефон: откройте там ссылку gerasimaupol-ship-it.github.io/polski-abc'
+      : 'Приложение ставится на телефон прямо с этой страницы, без App Store и Google Play. На экране появится иконка Polski ABC.'),
     ...(IS_IOS ? [ios, android] : [android, ios]),
     h('section', { class: 'help' },
       h('h3', {}, '📶 Без интернета'),
@@ -507,9 +508,9 @@ function showHelp() {
   screen(
     h('header', { class: 'ltop' },
       h('button', { class: 'icon', onclick: showStart }, '←'),
-      h('div', { class: 'ttl' }, INSTALLED ? 'Помощь' : 'Как установить'),
+      h('div', { class: 'ttl' }, 'Как установить'),
       h('div', { class: 'icon', style: 'visibility:hidden' })),
-    ...(install || []),
+    ...install,
     h('section', { class: 'help' },
       h('h3', {}, '🔊 Если нет звука'),
       h('ul', {},

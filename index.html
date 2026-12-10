@@ -144,6 +144,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .cap{font-size:14px;color:var(--muted);font-weight:800}
 .word{display:flex;align-items:center;justify-content:center;gap:14px;background:#fff;border-radius:24px;padding:12px;box-shadow:0 4px 0 var(--line)}
 .word .emo{font-size:54px}
+.word{position:relative}
+.word.heard{box-shadow:0 4px 0 var(--ok);outline:3px solid var(--ok)}
+.word.heard::after{content:'✓';position:absolute;top:6px;right:12px;font-size:20px;font-weight:900;color:var(--ok)}
 .w{font-size:34px;font-weight:800}.w b{color:var(--red)}
 .hint{font-size:18px;text-align:center;margin:0;line-height:1.35;font-weight:800}
 .hint.trap{color:#c2410c}
@@ -363,6 +366,8 @@ const P = {
   doneDg: 'Молодец! Звук выучен.',
   sylIntro: 'Нажми на каждый слог и послушай.',
   sylFirst: 'Сначала нажми на каждый слог и послушай.',
+  wordFirst: 'Сначала нажми на слово и послушай.',
+  wordsFirst: 'Сначала нажми на каждое слово и послушай.',
   sylHear: 'Послушай и найди этот слог.',
   sylPic: 'Прочитай слог и найди картинку. Слово начинается с этого слога.',
   sylBuild: 'Послушай и собери слог из двух частей.',
@@ -396,6 +401,8 @@ const P_PL = {
   doneDg: 'Brawo! Znasz już ten dźwięk.',
   sylIntro: 'Dotknij każdej sylaby i posłuchaj.',
   sylFirst: 'Najpierw dotknij każdej sylaby.',
+  wordFirst: 'Najpierw dotknij słowa.',
+  wordsFirst: 'Najpierw dotknij każdego słowa.',
   sylHear: 'Posłuchaj i znajdź tę sylabę.',
   sylPic: 'Przeczytaj sylabę i znajdź obrazek.',
   sylBuild: 'Posłuchaj i ułóż sylabę.',
@@ -951,16 +958,40 @@ function wordNode(L) {
   return w;
 }
 
+// «Дальше» на первой странице урока включается, когда всё послушано
+function listenGate(api, total, firstKey, texts) {
+  let heard = 0;
+  const count = h('div', { class: 'sy-count' });
+  const next = h('button', { class: 'big-btn locked', onclick: () => {
+    if (heard < total) { bad(); say(both(firstKey)); return; }
+    api.next();
+  } }, 'Дальше ➜');
+  const update = () => {
+    count.textContent = heard < total ? texts.wait(heard) : texts.done;
+    next.classList.toggle('locked', heard < total);
+  };
+  const tap = (btn, speakIt) => () => {
+    speakIt();
+    if (!btn.classList.contains('heard')) { btn.classList.add('heard'); heard++; update(); }
+  };
+  update();
+  return { count, next, tap };
+}
+
 function stepIntro(L, api) {
   const speak = () => say([['ru', L.hint], ['pl', introPl(L)], ['pl', L.word]]);
+  const gate = listenGate(api, 1, 'wordFirst', { wait: () => '👂 Нажми на слово и послушай', done: '✅ Слово послушано!' });
+  const word = h('button', { class: 'word' }, h('span', { class: 'emo' }, L.emoji), wordNode(L));
+  word.onclick = gate.tap(word, () => say([['pl', L.word]]));
   const node = h('div', { class: 'step' },
     h('div', { class: 'pair' },
       h('div', { class: 'card' }, h('div', { class: 'pr' }, L.up + L.lo), h('div', { class: 'cap' }, 'печатная')),
       h('div', { class: 'card' }, h('div', { class: 'hw' }, L.up + L.lo), h('div', { class: 'cap' }, 'письменная'))),
-    h('button', { class: 'word', onclick: () => say([['pl', L.word]]) }, h('span', { class: 'emo' }, L.emoji), wordNode(L)),
+    word,
     h('p', { class: 'hint' + (L.trap ? ' trap' : '') }, L.hint),
+    gate.count,
     h('button', { class: 'big-btn alt', style: 'margin-top:auto', onclick: () => speak() }, '🔁 Повторить'),
-    h('button', { class: 'big-btn', onclick: api.next }, 'Дальше ➜'));
+    gate.next);
   return { node, speak };
 }
 
@@ -1401,15 +1432,21 @@ function markWord(word, part, cls = 'w') {
 
 function dgIntro(U, api) {
   const speak = () => say([['ru', U.hint], ['pl', U.w1]]);
+  const gate = listenGate(api, 2, 'wordsFirst', { wait: n => '👂 Послушано ' + n + ' из 2', done: '✅ Оба слова послушаны!' });
+  const words = [[U.w1, U.e1], [U.w2, U.e2]].map(([w, e]) => {
+    const b = h('button', { class: 'word' }, h('span', { class: 'emo' }, e), markWord(w, U.t));
+    b.onclick = gate.tap(b, () => say([['pl', w]]));
+    return b;
+  });
   const node = h('div', { class: 'step' },
     h('div', { class: 'pair' },
       h('div', { class: 'card' }, h('div', { class: 'pr' }, U.t), h('div', { class: 'cap' }, 'печатные')),
       h('div', { class: 'card' }, h('div', { class: 'hw' }, U.t), h('div', { class: 'cap' }, 'письменные'))),
-    h('button', { class: 'word', onclick: () => say([['pl', U.w1]]) }, h('span', { class: 'emo' }, U.e1), markWord(U.w1, U.t)),
-    h('button', { class: 'word', onclick: () => say([['pl', U.w2]]) }, h('span', { class: 'emo' }, U.e2), markWord(U.w2, U.t)),
+    ...words,
     h('p', { class: 'hint' }, U.hint),
+    gate.count,
     h('button', { class: 'big-btn alt', style: 'margin-top:auto', onclick: () => speak() }, '🔁 Повторить'),
-    h('button', { class: 'big-btn', onclick: api.next }, 'Дальше ➜'));
+    gate.next);
   return { node, speak };
 }
 

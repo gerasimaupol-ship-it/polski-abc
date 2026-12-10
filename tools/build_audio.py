@@ -37,12 +37,37 @@ def phrases():
     return res
 
 
-def fname(lang, text):
-    # Имя файла зависит от модели: при смене модели файлы получают новые имена,
+# Все записи выравниваются по громкости, чтобы польский и русский звучали одинаково.
+TARGET_LUFS = -16.0
+PEAK_DB = -1.5
+NORM_TAG = 'n1|'
+
+
+def fname(lang, text, norm=True):
+    # Имя файла зависит от модели и выравнивания: при их смене файлы получают новые имена,
     # и телефоны не берут старые записи из кэша.
     model = MODELS[lang][0]
     tag = '' if model == 'eleven_multilingual_v2' else model + '|'
+    if norm:
+        tag = NORM_TAG + tag
     return hashlib.sha1(f'{lang}|{tag}{text}'.encode()).hexdigest()[:12] + '.mp3'
+
+
+def measure(path):
+    o = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', path, '-af', 'ebur128=peak=true',
+                        '-f', 'null', '-'], capture_output=True, text=True).stderr
+    return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', o)[-1]), float(re.findall(r'Peak:\s+(-?[\d.]+) dBFS', o)[-1])
+
+
+def normalize(src, dst):
+    """Громкость к TARGET_LUFS; если пики упираются в потолок — мягкий лимитер."""
+    lufs, peak = measure(src)
+    gain = TARGET_LUFS - lufs
+    af = f'volume={gain:.2f}dB'
+    if peak + gain > PEAK_DB:
+        af += f',alimiter=limit={10 ** (PEAK_DB / 20):.3f}:level=false'
+    subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-af', af,
+                    '-ar', '44100', '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '64k', dst], check=True)
 
 
 def tts(key, lang, text, path):
@@ -72,13 +97,23 @@ def main():
     items = phrases()
     index = {f'{l}|{t}': fname(l, t) for l, t in items}
     todo = [(l, t) for l, t in items if not os.path.exists(os.path.join(AUDIO, fname(l, t)))]
-    chars = sum(len(t) for _, t in todo)
+    chars = sum(len(t) for l, t in todo if not os.path.exists(os.path.join(AUDIO, fname(l, t, norm=False))))
     print(f'Фраз всего: {len(items)}, озвучить: {len(todo)}, символов: {chars}')
     if dry:
         return
-    key = open(os.path.expanduser('~/.elevenlabs_key')).read().strip()
+    key = None
     for i, (l, t) in enumerate(todo, 1):
-        tts(key, l, t, os.path.join(AUDIO, fname(l, t)))
+        dst = os.path.join(AUDIO, fname(l, t))
+        old = os.path.join(AUDIO, fname(l, t, norm=False))
+        if os.path.exists(old):  # уже озвучено до выравнивания — только выравниваем
+            normalize(old, dst)
+            print(f'  {i}/{len(todo)} выровнено [{l}] {t}')
+            continue
+        key = key or open(os.path.expanduser('~/.elevenlabs_key')).read().strip()
+        raw = dst + '.raw.mp3'
+        tts(key, l, t, raw)
+        normalize(raw, dst)
+        os.remove(raw)
         print(f'  {i}/{len(todo)} [{l}] {t}')
     # удалить записи фраз, которых больше нет
     keep = set(index.values())

@@ -42,7 +42,7 @@ def phrases():
 # Все записи выравниваются по громкости. Польский чуть громче русского (по просьбе родителя).
 # При смене громкости меняйте и метку: файлы получат новые имена, и телефоны скачают их заново.
 NORM = {
-    'ru': ('n1|', -16.0),
+    'ru': ('n6|', -16.0),
     'pl': ('n5|', -14.0),
 }
 OLD_TAGS = ['n1|', '']  # прежние варианты файлов, из которых можно пересчитать громкость без новой озвучки
@@ -87,6 +87,8 @@ def normalize(src, dst, target):
     # лимитер страхует от перегрузки. Громкость считается уже после компрессора.
     tmp = dst + '.tmp.wav'
     subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-af',
+                    # длинные паузы между предложениями (у русского голоса бывают до 2 с) сокращаем до ~0,25 с
+                    'silenceremove=stop_periods=-1:stop_duration=0.2:stop_threshold=-40dB:stop_silence=0.05:detection=peak,'
                     'acompressor=threshold=-20dB:ratio=2.5:attack=3:release=60', tmp], check=True)
     lufs, peak = measure(tmp)
     gain = target - lufs

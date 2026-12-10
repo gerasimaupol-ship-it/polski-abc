@@ -70,6 +70,20 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .sex-i{font-size:48px}
 .help-small{font-size:14px !important;color:var(--muted)}
 
+/* Слоги */
+.sy-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sy-card{background:#fff;border-radius:22px;padding:8px 6px 10px;box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;align-items:center;gap:2px}
+.sy-card:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.sy-s{font-size:46px;font-weight:900;color:var(--c);line-height:1.15}
+.sy-w{font-size:17px;font-weight:800;white-space:nowrap}
+.sy-w b{color:var(--red)}
+.sy-list{font-weight:900 !important;color:var(--c) !important;font-size:16px !important}
+.sy-done{font-size:44px !important;line-height:1.3 !important}
+.stage.nextst{animation:pulse 1.4s infinite}
+.build{display:flex;justify-content:center;gap:10px}
+.slot{min-width:110px;height:110px;padding:0 10px;border:4px dashed #e2d6c4;border-radius:24px;font-size:62px;font-weight:900;display:flex;align-items:center;justify-content:center;color:#d9cfc0;background:#fff}
+.slot.on{border-style:solid;border-color:var(--ok);color:var(--ink);animation:pop .4s}
+
 /* Огонёк */
 .chips{display:flex;gap:8px}
 .total.dim{filter:grayscale(1);opacity:.6}
@@ -295,6 +309,31 @@ const DGROUPS = [
 // Русские звуки для задания «Как читается?»
 const DCYR = ['Ш','Ч','Х','Ж','ДЗ','ДЖ','ДЖЬ','ЧЬ','ЩЬ','ЖЬ','НЬ','С','Ц','З','Р','Н','Щ','ЗЬ','СЬ'];
 
+// ---------- Ступень 3: слоги ----------
+// Каждый слог озвучен вместе со словом, которое с него начинается: «ma… mama».
+// [слог, слово, картинка]
+const SRAW = [
+  { name: 'Слоги-друзья', icon: '🤝', color: '#1fa774', hint: 'Буквы вместе дают слог. Эти слоги читаются почти как русские.',
+    syl: [['ma','mama','👩'], ['mo','motyl','🦋'], ['ta','tata','👨'], ['to','tort','🎂'], ['ko','kot','🐱'], ['ka','kaczka','🦆']] },
+  { name: 'Слоги с обманщиками', icon: '🦊', color: '#f26a2e', hint: 'В этих слогах есть буквы-обманщики. Не перепутай!',
+    syl: [['pa','pająk','🕷️'], ['po','pomidor','🍅'], ['ba','banan','🍌'], ['no','nos','👃'], ['ry','ryba','🐟'], ['ce','cebula','🧅']] },
+  { name: 'Слоги с новыми буквами', icon: '✨', color: '#2f7cf0', hint: 'Слоги с новыми буквами. Послушай, как они читаются.',
+    syl: [['do','dom','🏠'], ['fo','foka','🦭'], ['gi','gitara','🎸'], ['ja','jabłko','🍎'], ['lo','lody','🍦'], ['za','zamek','🏰']] },
+  { name: 'Слоги с польскими буквами', icon: '🇵🇱', color: '#a24ee8', hint: 'Слоги с особыми польскими буквами: с хвостиками, чёрточками и точками.',
+    syl: [['ła','łapa','🐾'], ['ło','łódka','⛵'], ['ża','żaba','🐸'], ['żó','żółw','🐢'], ['wą','wąż','🐍'], ['gę','gęś','🪿']] },
+  { name: 'Слоги со звуками из двух букв', icon: '👯', color: '#e0457b', hint: 'В этих слогах две буквы читаются как один звук.',
+    syl: [['sza','szalik','🧣'], ['cza','czapka','🧢'], ['cze','czekolada','🍫'], ['rze','rzeka','🏞️'], ['cho','choinka','🎄'], ['dżu','dżungla','🌴']] },
+  { name: 'Мягкие слоги', icon: '🪶', color: '#0e9aa7', hint: 'Мягкие слоги. Буква И делает звук мягким.',
+    syl: [['cia','ciastko','🍪'], ['sie','siekiera','🪓'], ['zi','zima','⛄'], ['nie','niedźwiedź','🐻'], ['dzie','dziecko','👶'], ['mi','miś','🧸']] },
+];
+const SYLL = SRAW.map((g, i) => ({
+  ...g, kind: 'sy', idx: i, key: 'sy:' + i,
+  items: g.syl.map(([s, w, e]) => ({ s, w, e, say: s + '… ' + w })),
+}));
+const VOWELS = ['a', 'e', 'i', 'o', 'u', 'y', 'ą', 'ę', 'ó'];
+// Слог = согласная часть + последняя гласная: ma → m + a, sza → sz + a, sie → si + e
+const splitSyl = x => VOWELS.includes(x.slice(-1)) ? [x.slice(0, -1), x.slice(-1)] : [x, ''];
+
 // Все фразы, которые произносит приложение. Для каждой есть готовая запись в audio/.
 // Если поменять текст здесь, запустите tools/build_audio.py — он озвучит только новые фразы.
 const P = {
@@ -317,6 +356,11 @@ const P = {
   wordDg: 'Послушай слово и найди, как оно пишется.',
   picDg: 'Прочитай слово и найди картинку.',
   doneDg: 'Молодец! Звук выучен.',
+  sylIntro: 'Нажми на каждый слог и послушай.',
+  sylHear: 'Послушай и найди этот слог.',
+  sylPic: 'Прочитай слог и найди картинку. Слово начинается с этого слога.',
+  sylBuild: 'Послушай и собери слог из двух частей.',
+  doneSyl: 'Молодец! Слоги выучены.',
   meet: 'Давай познакомимся! Попроси взрослого помочь.',
   challengeInfo: 'Челлендж! Учись каждый день, и огонёк будет расти. Попроси взрослого написать твоё имя.',
   dayDone: 'Задание на сегодня выполнено! Огонёк горит.',
@@ -344,6 +388,11 @@ const P_PL = {
   wordDg: 'Posłuchaj słowa i znajdź, jak się je pisze.',
   picDg: 'Przeczytaj słowo i znajdź obrazek.',
   doneDg: 'Brawo! Znasz już ten dźwięk.',
+  sylIntro: 'Dotknij każdej sylaby i posłuchaj.',
+  sylHear: 'Posłuchaj i znajdź tę sylabę.',
+  sylPic: 'Przeczytaj sylabę i znajdź obrazek.',
+  sylBuild: 'Posłuchaj i ułóż sylabę.',
+  doneSyl: 'Brawo! Znasz już te sylaby.',
   dayDone: 'Zadanie na dziś wykonane!',
   freezeBought: 'Kupione!',
 };
@@ -362,6 +411,7 @@ function allPhrases() {
     ...LETTERS.flatMap(L => [['ru', L.hint], ['ru', hearText(L)], ['pl', L.word], ['pl', L.name], ['pl', introPl(L)], ['pl', hearPl(L)]]),
     ...DGROUPS.map(g => ['ru', g.say]),
     ...UNITS.flatMap(U => [['ru', U.hint], ['ru', hearDg(U)], ['pl', U.w1], ['pl', U.w2]]),
+    ...SYLL.flatMap(G => [['ru', G.hint], ...G.items.map(x => ['pl', x.say])]),
   ];
 }
 </script>
@@ -739,6 +789,8 @@ function showHome(stopVoice = true) {
       done: cnt(LETTERS.map(l => l.up)), all: LETTERS.length },
     { n: 2, icon: '👯', title: 'Звуки из двух букв', sub: 'sz · cz · rz · ci · si…', color: '#e0457b',
       done: cnt(UNITS.map(u => u.key)), all: UNITS.length },
+    { n: 3, icon: '🧩', title: 'Слоги', sub: 'ma · ko · sza · cia…', color: '#f59e0b',
+      done: cnt(SYLL.map(g => g.key)), all: SYLL.length },
   ];
   screen(
     ...(prog.challenge ? [
@@ -773,6 +825,7 @@ function showHome(stopVoice = true) {
 // Экран ступени: группы с плитками
 function showStage(n, stopVoice = true) {
   if (stopVoice !== false) hush();
+  if (n === 3) return showSyllables();
   const dg = n === 2;
   const items = dg ? UNITS : LETTERS;
   const key = x => dg ? x.key : x.up;
@@ -795,7 +848,7 @@ function showStage(n, stopVoice = true) {
       })))),
     !dg && h('button', { class: 'big-btn alt', onclick: showAlphabet }, '🔤 Весь алфавит'));
 }
-const stageOf = L => L.kind === 'dg' ? 2 : 1;
+const stageOf = L => L.kind === 'sy' ? 3 : L.kind === 'dg' ? 2 : 1;
 
 function showAlphabet() {
   const intro = () => say(both('abc'));
@@ -817,13 +870,16 @@ function showAlphabet() {
 // ---------- урок ----------
 function startLesson(L) {
   let i = 0, mistakes = 0, cur = null;
-  const dg = L.kind === 'dg';
-  const steps = dg ? [dgIntro, dgHear, dgRead, dgHand, dgWord, dgPic] : [
+  const dg = L.kind === 'dg', sy = L.kind === 'sy';
+  const steps = sy ? syllableSteps(L) : dg ? [dgIntro, dgHear, dgRead, dgHand, dgWord, dgPic] : [
     stepIntro, stepHear, stepRead, stepCase,
     (l, a) => stepHand(l, a, 'lo'), (l, a) => stepHand(l, a, 'up'),
     (l, a) => stepTrace(l, a, 'up'), (l, a) => stepTrace(l, a, 'lo'),
   ];
-  preload(dg
+  preload(sy
+    ? [['ru', L.hint], ...L.items.map(x => ['pl', x.say]), ...both('sylIntro'), ...both('sylHear'), ...both('sylPic'),
+      ...both('sylBuild'), ...both('again'), ...PRAISE.map(([pl]) => ['pl', pl])]
+    : dg
     ? [['ru', L.hint], ['pl', L.w1], ['pl', L.w2], ['ru', hearDg(L)], ['ru', P.readDg], ['ru', P.handDg],
       ...both('wordDg'), ...both('picDg'), ...both('handDg'), ...both('again'), ...PRAISE.map(([pl]) => ['pl', pl])]
     : [['ru', L.hint], ['pl', L.word], ['ru', hearText(L)], ['ru', P.read], ['ru', P.caseQ],
@@ -852,7 +908,7 @@ function startLesson(L) {
   function finish() {
     fill.style.width = '100%';
     const stars = mistakes <= 1 ? 3 : mistakes <= 3 ? 2 : 1;
-    const k = dg ? L.key : L.up;
+    const k = dg || sy ? L.key : L.up;
     prog.stars[k] = Math.max(prog.stars[k] || 0, stars);
     const dayGoal = lessonDone(stars);
     setTimeout(() => showDone(L, stars, dayGoal), 300);
@@ -1112,21 +1168,22 @@ async function tracer(wrap, ch, onPass) {
 }
 
 function showDone(L, stars, dayGoal) {
-  const dg = L.kind === 'dg';
-  const nx = dg ? UNITS[L.idx + 1] : (LETTERS[L.idx + 1] || UNITS[0]);
+  const dg = L.kind === 'dg', sy = L.kind === 'sy';
+  const nx = sy ? SYLL[L.idx + 1] : dg ? (UNITS[L.idx + 1] || SYLL[0]) : (LETTERS[L.idx + 1] || UNITS[0]);
+  const label = x => x.kind === 'sy' ? x.icon + ' ' + x.items[0].s + ' ' + x.items[1].s + '…' : x.kind === 'dg' ? x.t : x.up + x.lo;
   screen(h('div', { class: 'done' },
     h('div', { class: 'stars' }, [1, 2, 3].map(k => h('span', { class: k <= stars ? 'on' : '' }, '★'))),
-    h('div', { class: 'show pr' }, dg ? L.t : L.up + L.lo),
+    sy ? h('div', { class: 'show pr sy-done' }, L.items.map(x => x.s).join(' ')) : h('div', { class: 'show pr' }, dg ? L.t : L.up + L.lo),
     h('h2', {}, prog.name ? 'Молодец, ' + prog.name + '!' : 'Молодец!'),
     prog.challenge && h('div', { class: 'earned' }, '+' + stars + ' ⭐ в копилку'),
     dayGoal && prog.challenge && h('button', { class: 'day-win', onclick: showStreak },
       h('span', { class: 'fire' }, '🔥'),
       h('span', {}, h('b', {}, streak() + ' ' + daysWord(streak()) + ' подряд!'), h('br'), 'Задание на сегодня выполнено')),
     nx && h('button', { class: 'big-btn', onclick: () => startLesson(nx) },
-      'Дальше: ' + (nx.kind === 'dg' ? nx.t : nx.up + nx.lo) + ' ➜'),
+      'Дальше: ' + label(nx) + ' ➜'),
     h('button', { class: 'big-btn alt', onclick: () => showStage(stageOf(L)) }, '🏠 К урокам')));
   good();
-  say(dayGoal && prog.challenge ? both('dayDone') : both(stars === 3 ? 'done3' : dg ? 'doneDg' : 'done'));
+  say(dayGoal && prog.challenge ? both('dayDone') : both(stars === 3 ? 'done3' : sy ? 'doneSyl' : dg ? 'doneDg' : 'done'));
 }
 
 const daysWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; };
@@ -1172,6 +1229,114 @@ function showStreak() {
       } }, '🧊 Купить заморозку за ' + FREEZE_PRICE + ' ⭐'),
       msg),
     h('button', { class: 'big-btn', onclick: showHome }, '▶ Учиться'));
+}
+
+// ---------- ступень 3: слоги ----------
+function showSyllables() {
+  const next = SYLL.find(g => !prog.stars[g.key]);
+  screen(
+    h('header', { class: 'ltop' },
+      h('button', { class: 'icon', onclick: showHome }, '←'),
+      h('div', { class: 'ttl' }, 'Слоги'),
+      h('div', { class: 'icon', style: 'visibility:hidden' })),
+    next && h('button', { class: 'big-btn', onclick: () => startLesson(next) }, '▶ Учить: ' + next.items.slice(0, 3).map(x => x.s).join(' ') + '…'),
+    ...SYLL.map(g => {
+      const st = prog.stars[g.key] || 0;
+      return h('button', { class: 'stage' + (st ? ' full' : '') + (g === next ? ' nextst' : ''), style: '--c:' + g.color, onclick: () => startLesson(g) },
+        h('span', { class: 'st-icon' }, g.icon),
+        h('span', { class: 'st-txt' },
+          h('span', { class: 'st-title' }, g.name),
+          h('span', { class: 'st-sub sy-list' }, g.items.map(x => x.s).join(' · '))),
+        h('span', { class: 'st-cnt' }, st ? '⭐'.repeat(st) : ''));
+    }));
+}
+
+// Урок слогов: знакомство и по одному заданию на каждый слог (на слух, картинка, собери)
+function syllableSteps(G) {
+  const kinds = [syHear, syPic, syBuild];
+  const order = shuffle(G.items);
+  return [syIntro, ...order.map((it, k) => (g, api) => kinds[k % 3](g, it, api))];
+}
+
+function syWord(it) {
+  return h('span', { class: 'sy-w' }, it.e + ' ', h('b', {}, it.w.slice(0, it.s.length)), it.w.slice(it.s.length));
+}
+
+function syIntro(G, api) {
+  const speak = () => say([['ru', G.hint], ...both('sylIntro')]);
+  const node = h('div', { class: 'step', style: '--c:' + G.color },
+    h('div', { class: 'sy-grid' }, G.items.map(it =>
+      h('button', { class: 'sy-card', onclick: () => say([['pl', it.say]]) },
+        h('span', { class: 'sy-s' }, it.s), syWord(it)))),
+    h('p', { class: 'hint' }, G.hint),
+    h('button', { class: 'big-btn alt', style: 'margin-top:auto', onclick: () => speak() }, '🔁 Повторить'),
+    h('button', { class: 'big-btn', onclick: api.next }, 'Дальше ➜'));
+  return { node, speak };
+}
+
+// Слышим «ma… mama» — находим слог
+function syHear(G, it, api) {
+  const others = shuffle(G.items.filter(x => x !== it)).slice(0, 3);
+  return choice(api, {
+    prompt: 'Найди слог', kind: 'pr',
+    speak: () => say([...both('sylHear'), ['pl', it.say]]),
+    show: h('div', { class: 'emo-big' }, '👂'),
+    options: [{ label: it.s, correct: true }, ...others.map(x => ({ label: x.s }))],
+    onWrong: () => say([again(), ['pl', it.say]]),
+  });
+}
+
+// Читаем слог сами — находим картинку. Озвучка только после ответа.
+function syPic(G, it, api) {
+  const others = shuffle(G.items.filter(x => x !== it)).slice(0, 3);
+  return choice(api, {
+    prompt: 'Прочитай слог', kind: 'em',
+    speak: () => say(both('sylPic')),
+    show: h('div', { class: 'show pr' }, it.s),
+    options: [{ label: it.e, correct: true }, ...others.map(x => ({ label: x.e }))],
+    onRight: () => say([['pl', it.say], praise()]),
+  });
+}
+
+// Слышим слог — собираем его из двух частей: согласная часть, потом гласная
+function syBuild(G, it, api) {
+  const [c, v] = splitSyl(it.s);
+  const speak = () => say([...both('sylBuild'), ['pl', it.say]]);
+  const slotC = h('span', { class: 'slot' }, '?'), slotV = h('span', { class: 'slot' }, '?');
+  const grid = h('div', { class: 'opts' });
+  let phase = 0, done = false;
+  const uniq = a => a.filter((x, i) => x && a.indexOf(x) === i);
+  const consPool = uniq([...shuffle(G.items.map(x => splitSyl(x.s)[0])), ...shuffle(SYLL.flatMap(g => g.items.map(x => splitSyl(x.s)[0])))]).filter(x => x !== c);
+  function fill(correct, pool) {
+    grid.replaceChildren(...shuffle([correct, ...pool.slice(0, 3)]).map(o => {
+      const b = h('button', { class: 'opt pr' }, o);
+      b.addEventListener('click', () => {
+        if (done || b.disabled) return;
+        if (o === correct) {
+          b.classList.add('ok');
+          if (phase === 0) {
+            tone([660, 880], 0.1, 'triangle');
+            slotC.textContent = c; slotC.classList.add('on'); phase = 1;
+            setTimeout(() => fill(v, shuffle(VOWELS.filter(x => x !== v))), 350);
+          } else {
+            good(); slotV.textContent = v; slotV.classList.add('on'); done = true;
+            say([['pl', it.say], praise()]);
+            setTimeout(api.next, 1800);
+          }
+        } else {
+          b.classList.add('no'); b.disabled = true; bad(); api.miss(); say([again()]);
+        }
+      });
+      return b;
+    }));
+  }
+  fill(c, consPool);
+  const node = h('div', { class: 'step' },
+    h('button', { class: 'prompt', onclick: speak }, '🔊 Собери слог'),
+    h('div', { class: 'build' }, slotC, slotV),
+    repeatBtn(speak),
+    grid);
+  return { node, speak };
 }
 
 // ---------- уроки «звуки из двух букв» ----------

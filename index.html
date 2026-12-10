@@ -558,12 +558,21 @@ async function playRec(list, id) {
     if (id !== playId) return;
   }
 }
+// Возвращает обещание, которое выполнится, когда фраза договорена (или прервана)
 function say(parts) {
   parts = parts.filter(p => p[1]);
   hush();
   const list = parts.map(([lang, text]) => ({ lang, text, file: REC && REC[lang + '|' + text] }));
-  if (actx && list.length && list.every(x => x.file)) playRec(list, playId);
-  else ttsSay(parts);
+  if (actx && list.length && list.every(x => x.file)) return playRec(list, playId);
+  return ttsSay(parts);
+}
+// Перейти дальше, когда голос договорит: не раньше minMs и не позже чем через 7 с (если звук «завис»).
+// node — страница, с которой уходим: если ребёнок уже ушёл сам, ничего не делаем.
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function afterSpeech(p, node, fn, minMs = 900) {
+  Promise.all([Promise.race([Promise.resolve(p).catch(() => {}), wait(7000)]), wait(minMs)])
+    .then(() => wait(250))
+    .then(() => { if (!node || node.isConnected) fn(); });
 }
 function hush() {
   stopRec();
@@ -573,10 +582,11 @@ function hush() {
 // Запасной вариант: голос телефона.
 // iPhone разрешает речь, только если speak() вызван прямо в момент нажатия.
 function ttsSay(parts) {
-  if (!TTS) return;
+  if (!TTS) return Promise.resolve();
   if (!voices.length) loadVoices();
   if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
   speechSynthesis.resume(); // iOS иногда «засыпает» на паузе
+  let last = null;
   for (const [lang, text] of parts) {
     if (!text) continue;
     const u = new SpeechSynthesisUtterance(text);
@@ -584,8 +594,10 @@ function ttsSay(parts) {
     const v = voiceFor(lang); if (v) u.voice = v;
     u.rate = lang === 'pl' ? 0.75 : 0.95;
     u.volume = 1;
+    last = u;
     speechSynthesis.speak(u);
   }
+  return new Promise(r => { if (!last) return r(); last.onend = last.onerror = () => r(); });
 }
 
 // Разблокировка звука при нажатии (iPhone).
@@ -963,7 +975,7 @@ function distract(L, n, ok = () => true) {
 const repeatBtn = (speak, style = '') => h('button', { class: 'again-btn', style, onclick: () => speak() }, '🔁 Повторить');
 
 function choice(api, { prompt, speak, show, options, kind, onWrong, onRight }) {
-  let done = false;
+  let done = false, step = null;
   const grid = h('div', { class: 'opts' });
   for (const o of shuffle(options)) {
     const b = h('button', { class: 'opt ' + kind }, o.label);
@@ -971,8 +983,8 @@ function choice(api, { prompt, speak, show, options, kind, onWrong, onRight }) {
       if (done || b.disabled) return;
       if (o.correct) {
         done = true; b.classList.add('ok'); good();
-        if (onRight) onRight(); else say([praise()]);
-        setTimeout(api.next, onRight ? 1800 : 1100);
+        const p = onRight ? onRight() : say([praise()]);
+        afterSpeech(p, step, api.next);
       } else {
         b.classList.add('no'); b.disabled = true; bad(); api.miss();
         (onWrong || (() => say([again()])))();
@@ -980,7 +992,8 @@ function choice(api, { prompt, speak, show, options, kind, onWrong, onRight }) {
     });
     grid.append(b);
   }
-  return { node: h('div', { class: 'step' }, h('button', { class: 'prompt', onclick: speak }, '🔊 ' + prompt), show, repeatBtn(speak), grid), speak };
+  step = h('div', { class: 'step' }, h('button', { class: 'prompt', onclick: speak }, '🔊 ' + prompt), show, repeatBtn(speak), grid);
+  return { node: step, speak };
 }
 
 function stepHear(L, api) {
@@ -1044,7 +1057,7 @@ function stepTrace(L, api, which) {
   return {
     node, speak,
     mounted() {
-      tracer(wrap, ch, () => { good(); say([praise()]); setTimeout(api.next, 1200); }).then(t => tr = t);
+      tracer(wrap, ch, () => { good(); afterSpeech(say([praise()]), node, api.next); }).then(t => tr = t);
     },
   };
 }
@@ -1330,8 +1343,7 @@ function syBuild(G, it, api) {
             setTimeout(() => fill(v, shuffle(VOWELS.filter(x => x !== v))), 350);
           } else {
             good(); slotV.textContent = v; slotV.classList.add('on'); done = true;
-            say([['pl', it.say], praise()]);
-            setTimeout(api.next, 1800);
+            afterSpeech(say([['pl', it.say], praise()]), grid, api.next);
           }
         } else {
           b.classList.add('no'); b.disabled = true; bad(); api.miss(); say([again()]);

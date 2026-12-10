@@ -77,7 +77,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .sy-card.heard{box-shadow:0 4px 0 var(--ok);outline:3px solid var(--ok)}
 .sy-card.heard::after{content:'✓';position:absolute;top:6px;right:10px;font-size:20px;font-weight:900;color:var(--ok)}
 .sy-count{text-align:center;font-size:17px;font-weight:900;color:var(--muted)}
-.big-btn.locked{background:#c9c2dc;box-shadow:0 5px 0 #aaa2c2}
+.big-btn.gate{background:var(--ok);box-shadow:0 5px 0 #15805a;padding:12px;transition:opacity .3s}
+.big-btn.gate:not(.locked){animation:pop .4s}
+.big-btn.gate.locked{opacity:.3;box-shadow:none;animation:none}
 .sy-card:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
 .sy-s{font-size:46px;font-weight:900;color:var(--c);line-height:1.15}
 .sy-w{font-size:17px;font-weight:800;white-space:nowrap}
@@ -958,14 +960,16 @@ function wordNode(L) {
   return w;
 }
 
+const dalej = () => [h('span', { class: 'go-pl' }, 'Dalej ➜'), h('span', { class: 'go-ru' }, 'Дальше')];
+
 // «Дальше» на первой странице урока включается, когда всё послушано
 function listenGate(api, total, firstKey, texts) {
   let heard = 0;
   const count = h('div', { class: 'sy-count' });
-  const next = h('button', { class: 'big-btn locked', onclick: () => {
+  const next = h('button', { class: 'big-btn gate locked', onclick: () => {
     if (heard < total) { bad(); say(both(firstKey)); return; }
     api.next();
-  } }, 'Дальше ➜');
+  } }, ...dalej());
   const update = () => {
     count.textContent = heard < total ? texts.wait(heard) : texts.done;
     next.classList.toggle('locked', heard < total);
@@ -1328,10 +1332,10 @@ function syIntro(G, api) {
   const speak = () => say([['ru', G.hint], ...both('sylIntro')]);
   const heard = new Set();
   const count = h('div', { class: 'sy-count' });
-  const next = h('button', { class: 'big-btn locked', onclick: () => {
+  const next = h('button', { class: 'big-btn gate locked', onclick: () => {
     if (heard.size < G.items.length) { bad(); say(both('sylFirst')); return; }
     api.next();
-  } }, 'Дальше ➜');
+  } }, ...dalej());
   const update = () => {
     const left = G.items.length - heard.size;
     count.textContent = left ? '👂 Послушано ' + heard.size + ' из ' + G.items.length : '✅ Все слоги послушаны!';

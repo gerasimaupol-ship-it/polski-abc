@@ -40,6 +40,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .warn:empty,.info:empty{display:none}
 .info{font-size:14px;color:var(--muted);font-weight:700;line-height:1.35}
 
+/* Помощь */
+.help{background:#fff;border-radius:24px;padding:14px 16px;box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;gap:8px}
+.help h3{margin:0;font-size:20px;font-weight:900}
+.help ol,.help ul{margin:0;padding-left:22px;font-size:17px;font-weight:700;line-height:1.45}
+.help li{margin:2px 0}
+.help p{margin:0;font-size:17px;font-weight:700;line-height:1.45}
+.help-lead{margin:0;font-size:17px;font-weight:800;line-height:1.45;color:var(--muted);text-align:center}
+.help .big-btn{margin-top:6px;font-size:19px;padding:14px}
+
 /* Главная */
 .top{display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:28px;font-weight:900}.logo span{color:var(--red)}
@@ -240,7 +249,6 @@ const DCYR = ['Ш','Ч','Х','Ж','ДЗ','ДЖ','ДЖЬ','ЧЬ','ЩЬ','ЖЬ','�
 // Все фразы, которые произносит приложение. Для каждой есть готовая запись в audio/.
 // Если поменять текст здесь, запустите tools/build_audio.py — он озвучит только новые фразы.
 const P = {
-  hello: 'Привет! Давай учить польский язык!',
   again: 'Попробуй ещё раз.',
   read: 'Как читается эта буква? Выбери русскую букву.',
   caseQ: 'Найди маленькую букву для этой большой буквы.',
@@ -456,37 +464,69 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---------- экраны ----------
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const INSTALLED = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+
 function showStart() {
-  const warn = h('div', { class: 'warn' });
-  const info = h('div', { class: 'info' });
   screen(h('div', { class: 'start' },
     h('div', { class: 'hero' }, '🇵🇱'),
     h('h1', {}, 'Polski ', h('span', {}, 'ABC')),
     h('p', { class: 'sub' }, h('span', { class: 'pl' }, 'Uczymy się polskiego!'), h('br'), 'Учим польский язык'),
     h('button', { class: 'big-btn', onclick: () => {
       unlockAudio();
-      say([['pl', P_PL.hello], ['ru', P.hello]]); // сразу в момент нажатия: сначала по-польски, потом перевод
+      say([['pl', P_PL.hello]]); // сразу в момент нажатия
       showHome(false);
     } }, h('span', { class: 'go-pl' }, '▶ Zaczynamy!'), h('span', { class: 'go-ru' }, 'Начать')),
-    h('button', { class: 'big-btn alt', onclick: () => {
-      unlockAudio();
-      good();
-      say([['ru', P.testRu], ['pl', P_PL.test]]);
-      setTimeout(() => {
-        loadVoices();
-        const ru = voiceFor('ru'), pl = voiceFor('pl');
-        info.textContent = (REC ? 'Записи голоса: есть. ' : 'Записи голоса: не загрузились. ')
-          + `Звук: ${actx ? actx.state : 'нет'}. Голосов телефона: ${voices.length}`
-          + (TTS ? ` (рус.: ${ru ? 'да' : 'нет'}, пол.: ${pl ? 'да' : 'нет'}).` : '.');
-      }, 600);
-    } }, '🔊 Проверить звук'),
-    info,
-    warn));
-  setTimeout(() => {
-    loadVoices();
-    if (!TTS) warn.textContent = 'Этот браузер не умеет говорить. Откройте приложение в Safari или Chrome.';
-    else if (!REC && voices.length && !voiceFor('pl')) warn.textContent = 'В телефоне нет польского голоса. Добавьте его: Настройки → Универсальный доступ → Чтение вслух → Голоса → Польский.';
-  }, 1200);
+    h('button', { class: 'big-btn alt', onclick: showHelp },
+      INSTALLED ? '❓ Если нет звука' : '📲 Как установить')));
+}
+
+// Помощь для родителей: установка на телефон и проверка звука
+function showHelp() {
+  hush();
+  const info = h('div', { class: 'info' });
+  const ios = h('section', { class: 'help' },
+    h('h3', {}, '📱 iPhone'),
+    h('ol', {},
+      h('li', {}, 'Откройте эту страницу в ', h('b', {}, 'Safari'), '.'),
+      h('li', {}, 'Нажмите ', h('b', {}, '«Поделиться»'), ' (квадрат со стрелкой вверх).'),
+      h('li', {}, 'Выберите ', h('b', {}, '«На экран Домой»'), ', затем ', h('b', {}, '«Добавить»'), '.')));
+  const android = h('section', { class: 'help' },
+    h('h3', {}, '🤖 Android'),
+    h('ol', {},
+      h('li', {}, 'Откройте эту страницу в ', h('b', {}, 'Chrome'), '.'),
+      h('li', {}, 'Нажмите ', h('b', {}, '⋮'), ' (три точки справа вверху).'),
+      h('li', {}, 'Выберите ', h('b', {}, '«Установить приложение»'), ' или ', h('b', {}, '«Добавить на главный экран»'), '.')));
+  const install = !INSTALLED && [
+    h('p', { class: 'help-lead' }, 'Приложение ставится на телефон прямо с этой страницы, без App Store и Google Play. На экране появится иконка Polski ABC.'),
+    ...(IS_IOS ? [ios, android] : [android, ios]),
+    h('section', { class: 'help' },
+      h('h3', {}, '📶 Без интернета'),
+      h('p', {}, 'После установки откройте приложение 2 раза, пока есть интернет. Дальше оно работает и без интернета.')),
+  ];
+  screen(
+    h('header', { class: 'ltop' },
+      h('button', { class: 'icon', onclick: showStart }, '←'),
+      h('div', { class: 'ttl' }, INSTALLED ? 'Помощь' : 'Как установить'),
+      h('div', { class: 'icon', style: 'visibility:hidden' })),
+    ...(install || []),
+    h('section', { class: 'help' },
+      h('h3', {}, '🔊 Если нет звука'),
+      h('ul', {},
+        h('li', {}, 'Прибавьте громкость кнопками сбоку телефона.'),
+        h('li', {}, 'Если звук пропал после выключения экрана, нажмите любую кнопку в приложении.'),
+        h('li', {}, 'Если не помогло, закройте приложение полностью и откройте снова.')),
+      h('button', { class: 'big-btn alt', onclick: () => {
+        unlockAudio();
+        good();
+        say([['ru', P.testRu], ['pl', P_PL.test]]);
+        setTimeout(() => {
+          info.textContent = (REC ? 'Записи голоса: есть. ' : 'Записи голоса: не загрузились, нужен интернет. ')
+            + `Звук: ${actx ? (actx.state === 'running' ? 'включён' : actx.state) : 'нет'}.`;
+        }, 600);
+      } }, '🔊 Проверить звук'),
+      info),
+    h('button', { class: 'big-btn', onclick: showStart }, '← Назад'));
 }
 
 // Главная: выбор раздела

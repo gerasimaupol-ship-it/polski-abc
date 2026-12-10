@@ -23,6 +23,17 @@ MODELS = {
     'ru': ('eleven_flash_v2_5', 'ru'),
     'pl': ('eleven_multilingual_v2', None),
 }
+# Отдельные фразы, которые обычная модель произносит неправильно (например, «ce» как «че»).
+# Для них — модель с явным языком. Выбрано родителем по пробам.
+OVERRIDES = {
+    ('pl', 'ce… cebula'): ('eleven_flash_v2_5', 'pl'),
+}
+
+
+def model_for(lang, text):
+    return OVERRIDES.get((lang, text), MODELS[lang])
+
+
 FORMAT = 'mp3_44100_64'
 SETTINGS = {'stability': 0.6, 'similarity_boost': 0.8}
 
@@ -54,7 +65,7 @@ PEAK_DB = -1.5
 def fname(lang, text, tag=None):
     # Имя файла зависит от модели и громкости: при их смене файлы получают новые имена,
     # и телефоны не берут старые записи из кэша.
-    model = MODELS[lang][0]
+    model = model_for(lang, text)[0]
     mtag = '' if model == 'eleven_multilingual_v2' else model + '|'
     if tag is None:
         tag = NORM[lang][0]
@@ -105,7 +116,7 @@ def normalize(src, dst, target, tempo=1.0):
 
 
 def tts(key, lang, text, path):
-    model, code = MODELS[lang]
+    model, code = model_for(lang, text)
     b = {'text': text, 'model_id': model, 'voice_settings': SETTINGS}
     if code:
         b['language_code'] = code

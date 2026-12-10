@@ -731,7 +731,9 @@ function stepTrace(L, api, which) {
 // ---------- обводка ----------
 // Порог зачёта обводки: доля буквы, покрытая пальцем, и доля следа, попавшая на дорожку
 // и самый большой необведённый кусок (доля буквы)
-const PASS_COV = 0.8, PASS_PREC = 0.62, PASS_GAP = 0.03;
+const PASS_COV = 0.65, PASS_PREC = 0.55, PASS_GAP = 0.08;
+// Кнопка «Готово» мигает только при аккуратной и полной обводке (строже, чем зачёт)
+const READY_COV = 0.8, READY_PREC = 0.62, READY_GAP = 0.03;
 const HW_FONT = s => `400 ${s}px "Playwrite PL"`;
 async function tracer(wrap, ch, onPass) {
   try { await document.fonts.load(HW_FONT(100), ch); } catch (e) {}
@@ -822,7 +824,7 @@ async function tracer(wrap, ch, onPass) {
   const end = () => {
     if (!curS) return; curS = null;
     const { cov, prec, gap } = score();
-    wrap.dispatchEvent(new CustomEvent('trace', { detail: cov >= PASS_COV && prec >= PASS_PREC && gap <= PASS_GAP }));
+    wrap.dispatchEvent(new CustomEvent('trace', { detail: cov >= READY_COV && prec >= READY_PREC && gap <= READY_GAP }));
   };
   ink.addEventListener('pointerup', end);
   ink.addEventListener('pointercancel', end);

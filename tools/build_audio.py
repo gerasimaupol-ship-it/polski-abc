@@ -27,6 +27,7 @@ MODELS = {
 # Для них — модель с явным языком. Выбрано родителем по пробам.
 OVERRIDES = {
     ('pl', 'ce… cebula'): ('eleven_flash_v2_5', 'pl'),
+    ('pl', 'ry… ryba'): ('eleven_flash_v2_5', 'pl'),
 }
 
 

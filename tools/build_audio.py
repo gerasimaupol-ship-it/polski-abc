@@ -12,6 +12,8 @@ import hashlib, json, os, re, subprocess, sys, time, urllib.request, urllib.erro
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AUDIO = os.path.join(ROOT, 'audio')
+# Исходные записи ElevenLabs (без обработки). Хранятся локально, чтобы менять громкость без новой озвучки.
+SRC = os.path.join(ROOT, 'audio_src')
 VOICES = {
     'ru': 'ycbyWsnf4hqZgdpKHqiU',  # Rina — тёплый, выразительный (русский)
     'pl': 'Bz1e1clEKwgN71Vx7cxj',  # Asia — тёплый, дружелюбный (польский)
@@ -37,20 +39,40 @@ def phrases():
     return res
 
 
-# Все записи выравниваются по громкости, чтобы польский и русский звучали одинаково.
-TARGET_LUFS = -16.0
+# Все записи выравниваются по громкости. Польский чуть громче русского (по просьбе родителя).
+# При смене громкости меняйте и метку: файлы получат новые имена, и телефоны скачают их заново.
+NORM = {
+    'ru': ('n1|', -16.0),
+    'pl': ('n5|', -14.0),
+}
+OLD_TAGS = ['n1|', '']  # прежние варианты файлов, из которых можно пересчитать громкость без новой озвучки
 PEAK_DB = -1.5
-NORM_TAG = 'n1|'
 
 
-def fname(lang, text, norm=True):
-    # Имя файла зависит от модели и выравнивания: при их смене файлы получают новые имена,
+def fname(lang, text, tag=None):
+    # Имя файла зависит от модели и громкости: при их смене файлы получают новые имена,
     # и телефоны не берут старые записи из кэша.
     model = MODELS[lang][0]
-    tag = '' if model == 'eleven_multilingual_v2' else model + '|'
-    if norm:
-        tag = NORM_TAG + tag
-    return hashlib.sha1(f'{lang}|{tag}{text}'.encode()).hexdigest()[:12] + '.mp3'
+    mtag = '' if model == 'eleven_multilingual_v2' else model + '|'
+    if tag is None:
+        tag = NORM[lang][0]
+    return hashlib.sha1(f'{lang}|{tag}{mtag}{text}'.encode()).hexdigest()[:12] + '.mp3'
+
+
+def src_path(lang, text):
+    return os.path.join(SRC, fname(lang, text, 'src|'))
+
+
+def existing_source(lang, text):
+    """Исходник фразы или уже озвученный файл с другой громкостью (если есть)."""
+    if os.path.exists(src_path(lang, text)):
+        return src_path(lang, text)
+    for tag in OLD_TAGS:
+        if tag != NORM[lang][0]:
+            f = os.path.join(AUDIO, fname(lang, text, tag))
+            if os.path.exists(f):
+                return f
+    return None
 
 
 def measure(path):
@@ -59,15 +81,22 @@ def measure(path):
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', o)[-1]), float(re.findall(r'Peak:\s+(-?[\d.]+) dBFS', o)[-1])
 
 
-def normalize(src, dst):
-    """Громкость к TARGET_LUFS; если пики упираются в потолок — мягкий лимитер."""
-    lufs, peak = measure(src)
-    gain = TARGET_LUFS - lufs
+def normalize(src, dst, target):
+    """Громкость к target LUFS; если пики упираются в потолок — мягкий лимитер."""
+    # Сначала мягкий компрессор срезает резкие пики (шипящие), потом подгоняем громкость,
+    # лимитер страхует от перегрузки. Громкость считается уже после компрессора.
+    tmp = dst + '.tmp.wav'
+    subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-af',
+                    'acompressor=threshold=-20dB:ratio=2.5:attack=3:release=60', tmp], check=True)
+    lufs, peak = measure(tmp)
+    gain = target - lufs
     af = f'volume={gain:.2f}dB'
     if peak + gain > PEAK_DB:
-        af += f',alimiter=limit={10 ** (PEAK_DB / 20):.3f}:level=false'
+        af += f',alimiter=limit={10 ** ((PEAK_DB - 1.0) / 20):.3f}:level=false'
+    src = tmp
     subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-af', af,
                     '-ar', '44100', '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '64k', dst], check=True)
+    os.remove(tmp)
 
 
 def tts(key, lang, text, path):
@@ -97,23 +126,23 @@ def main():
     items = phrases()
     index = {f'{l}|{t}': fname(l, t) for l, t in items}
     todo = [(l, t) for l, t in items if not os.path.exists(os.path.join(AUDIO, fname(l, t)))]
-    chars = sum(len(t) for l, t in todo if not os.path.exists(os.path.join(AUDIO, fname(l, t, norm=False))))
+    chars = sum(len(t) for l, t in todo if not existing_source(l, t))
     print(f'Фраз всего: {len(items)}, озвучить: {len(todo)}, символов: {chars}')
     if dry:
         return
     key = None
     for i, (l, t) in enumerate(todo, 1):
         dst = os.path.join(AUDIO, fname(l, t))
-        old = os.path.join(AUDIO, fname(l, t, norm=False))
-        if os.path.exists(old):  # уже озвучено до выравнивания — только выравниваем
-            normalize(old, dst)
+        old = existing_source(l, t)
+        if old:  # уже озвучено — только пересчитываем громкость
+            normalize(old, dst, NORM[l][1])
             print(f'  {i}/{len(todo)} выровнено [{l}] {t}')
             continue
         key = key or open(os.path.expanduser('~/.elevenlabs_key')).read().strip()
-        raw = dst + '.raw.mp3'
+        os.makedirs(SRC, exist_ok=True)
+        raw = src_path(l, t)
         tts(key, l, t, raw)
-        normalize(raw, dst)
-        os.remove(raw)
+        normalize(raw, dst, NORM[l][1])
         print(f'  {i}/{len(todo)} [{l}] {t}')
     # удалить записи фраз, которых больше нет
     keep = set(index.values())

@@ -164,6 +164,18 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .opt.cy{font-weight:900;color:#1f5fd1;font-size:50px}
 .opt.wd{font-size:28px;font-weight:800;padding:0 6px}
 .opt.em{font-size:58px}
+.opt.nm{font-weight:900;font-size:58px}
+.opt.nmw{font-size:21px;font-weight:800;padding:0 8px;line-height:1.15;text-align:center;height:96px}
+.nm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.nm-grid.wide{grid-template-columns:1fr 1fr}
+.nm-card{position:relative;background:#fff;border-radius:18px;padding:6px 4px 8px;box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;align-items:center}
+.nm-card.heard{box-shadow:0 4px 0 var(--ok);outline:3px solid var(--ok)}
+.nm-card.heard::after{content:'✓';position:absolute;top:2px;right:7px;font-size:15px;font-weight:900;color:var(--ok)}
+.nm-d{font-size:34px;font-weight:900;color:var(--c);line-height:1.1}
+.nm-w{font-size:13px;font-weight:800;text-align:center;line-height:1.15}
+.nm-grid.wide .nm-w{font-size:15px}
+.nm-w b{color:var(--red)}
+.nm-count{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;font-size:46px;max-width:330px;margin:0 auto;min-height:120px;align-content:center}
 .show.wd{font-size:48px;font-weight:800;line-height:1.3;word-break:break-word}
 .show b,.w b{color:var(--red)}
 .stage{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border-radius:24px;padding:16px;box-shadow:0 5px 0 var(--line);border-left:8px solid var(--c)}
@@ -340,6 +352,24 @@ const SYLL = SRAW.map((g, i) => ({
   ...g, kind: 'sy', idx: i, key: 'sy:' + i,
   items: g.syl.map(([s, w, e]) => ({ s, w, e, say: s + '… ' + w })),
 }));
+// Числа до 100
+const NUM1 = ['zero', 'jeden', 'dwa', 'trzy', 'cztery', 'pięć', 'sześć', 'siedem', 'osiem', 'dziewięć', 'dziesięć',
+  'jedenaście', 'dwanaście', 'trzynaście', 'czternaście', 'piętnaście', 'szesnaście', 'siedemnaście', 'osiemnaście', 'dziewiętnaście'];
+const NUM10 = ['', 'dziesięć', 'dwadzieścia', 'trzydzieści', 'czterdzieści', 'pięćdziesiąt', 'sześćdziesiąt', 'siedemdziesiąt', 'osiemdziesiąt', 'dziewięćdziesiąt', 'sto'];
+const numWord = n => n < 20 ? NUM1[n] : n % 10 ? NUM10[Math.floor(n / 10)] + ' ' + NUM1[n % 10] : NUM10[n / 10];
+const range = (a, b, step = 1) => Array.from({ length: Math.floor((b - a) / step) + 1 }, (_, i) => a + i * step);
+const NRAW = [
+  { name: 'От 0 до 10', icon: '🖐️', color: '#0e9aa7', nums: range(0, 10), kinds: ['hear', 'count', 'read'],
+    hint: 'Числа от нуля до десяти. Послушай: многие похожи на русские.' },
+  { name: 'От 11 до 20', icon: '🔟', color: '#2f7cf0', nums: range(11, 20), kinds: ['hear', 'read'],
+    hint: 'Числа от одиннадцати до девятнадцати кончаются на «наще», как русские на «надцать». Не путай двенадцать и двадцать!' },
+  { name: 'Десятки', icon: '💯', color: '#a24ee8', nums: range(10, 100, 10), kinds: ['hear', 'read'],
+    hint: 'Десятки: двадцать, тридцать и дальше до ста. Осторожно: сорок и девяносто по-польски совсем не похожи на русские!' },
+  { name: 'Большие числа', icon: '🧮', color: '#e0457b', nums: range(21, 99).filter(n => n % 10), kinds: ['build', 'hear', 'read'],
+    hint: 'Большие числа собираются из двух частей, как в русском: двадцать и три, получается двадцать три.' },
+];
+const NUMS = NRAW.map((g, i) => ({ ...g, kind: 'nm', idx: i, key: 'nm:' + i, label: g.name.replace('От ', '').replace(' до ', '–') }));
+
 const VOWELS = ['a', 'e', 'i', 'o', 'u', 'y', 'ą', 'ę', 'ó'];
 // Слог = согласная часть + последняя гласная: ma → m + a, sza → sz + a, sie → si + e
 const splitSyl = x => VOWELS.includes(x.slice(-1)) ? [x.slice(0, -1), x.slice(-1)] : [x, ''];
@@ -374,6 +404,13 @@ const P = {
   sylPic: 'Прочитай слог и найди картинку. Слово начинается с этого слога.',
   sylBuild: 'Послушай и собери слог из двух частей.',
   doneSyl: 'Молодец! Слоги выучены.',
+  numIntro: 'Нажми на каждое число и послушай.',
+  numFirst: 'Сначала нажми на каждое число и послушай.',
+  numHear: 'Послушай и найди это число.',
+  numRead: 'Как называется это число? Прочитай и выбери.',
+  numCount: 'Посчитай и найди число.',
+  numBuild: 'Послушай и собери число. Сначала десятки, потом единицы.',
+  doneNum: 'Молодец! Числа выучены.',
   meet: 'Давай познакомимся! Попроси взрослого помочь.',
   challengeInfo: 'Челлендж! Учись каждый день, и огонёк будет расти. Попроси взрослого написать твоё имя.',
   dayDone: 'Задание на сегодня выполнено! Огонёк горит.',
@@ -409,6 +446,13 @@ const P_PL = {
   sylPic: 'Przeczytaj sylabę i znajdź obrazek.',
   sylBuild: 'Posłuchaj i ułóż sylabę.',
   doneSyl: 'Brawo! Znasz już te sylaby.',
+  numIntro: 'Dotknij każdej liczby i posłuchaj.',
+  numFirst: 'Najpierw dotknij każdej liczby.',
+  numHear: 'Posłuchaj i znajdź tę liczbę.',
+  numRead: 'Jak się nazywa ta liczba?',
+  numCount: 'Ile jest? Policz.',
+  numBuild: 'Posłuchaj i ułóż liczbę.',
+  doneNum: 'Brawo! Znasz już te liczby.',
   dayDone: 'Zadanie na dziś wykonane!',
   freezeBought: 'Kupione!',
 };
@@ -428,6 +472,8 @@ function allPhrases() {
     ...DGROUPS.map(g => ['ru', g.say]),
     ...UNITS.flatMap(U => [['ru', U.hint], ['ru', hearDg(U)], ['pl', U.w1], ['pl', U.w2]]),
     ...SYLL.flatMap(G => [['ru', G.hint], ...G.items.map(x => ['pl', x.say])]),
+    ...NUMS.map(G => ['ru', G.hint]),
+    ...range(0, 100).map(n => ['pl', numWord(n)]),
   ];
 }
 </script>
@@ -829,6 +875,8 @@ function showHome(stopVoice = true) {
       done: cnt(UNITS.map(u => u.key)), all: UNITS.length },
     { n: 3, icon: '🧩', title: 'Слоги', sub: 'ma · ko · sza · cia…', color: '#f59e0b',
       done: cnt(SYLL.map(g => g.key)), all: SYLL.length },
+    { n: 4, icon: '🔢', title: 'Числа', sub: '1 · 2 · 3 … 100', color: '#0e9aa7',
+      done: cnt(NUMS.map(g => g.key)), all: NUMS.length },
   ];
   screen(
     ...(prog.challenge ? [
@@ -864,6 +912,7 @@ function showHome(stopVoice = true) {
 function showStage(n, stopVoice = true) {
   if (stopVoice !== false) hush();
   if (n === 3) return showSyllables();
+  if (n === 4) return showNumbers();
   const dg = n === 2;
   const items = dg ? UNITS : LETTERS;
   const key = x => dg ? x.key : x.up;
@@ -886,7 +935,7 @@ function showStage(n, stopVoice = true) {
       })))),
     !dg && h('button', { class: 'big-btn alt', onclick: showAlphabet }, '🔤 Весь алфавит'));
 }
-const stageOf = L => L.kind === 'sy' ? 3 : L.kind === 'dg' ? 2 : 1;
+const stageOf = L => L.kind === 'nm' ? 4 : L.kind === 'sy' ? 3 : L.kind === 'dg' ? 2 : 1;
 
 function showAlphabet() {
   const intro = () => say(both('abc'));
@@ -908,13 +957,16 @@ function showAlphabet() {
 // ---------- урок ----------
 function startLesson(L) {
   let i = 0, mistakes = 0, cur = null;
-  const dg = L.kind === 'dg', sy = L.kind === 'sy';
-  const steps = sy ? syllableSteps(L) : dg ? [dgIntro, dgHear, dgRead, dgHand, dgWord, dgPic] : [
+  const dg = L.kind === 'dg', sy = L.kind === 'sy', nm = L.kind === 'nm';
+  const steps = nm ? numberSteps(L) : sy ? syllableSteps(L) : dg ? [dgIntro, dgHear, dgRead, dgHand, dgWord, dgPic] : [
     stepIntro, stepHear, stepRead, stepCase,
     (l, a) => stepHand(l, a, 'lo'), (l, a) => stepHand(l, a, 'up'),
     (l, a) => stepTrace(l, a, 'up'), (l, a) => stepTrace(l, a, 'lo'),
   ];
-  preload(sy
+  preload(nm
+    ? [['ru', L.hint], ...L.nums.map(n => ['pl', numWord(n)]), ...both('numIntro'), ...both('numHear'), ...both('numRead'),
+      ...both('numCount'), ...both('numBuild'), ...both('again'), ...PRAISE.map(([pl]) => ['pl', pl])]
+    : sy
     ? [['ru', L.hint], ...L.items.map(x => ['pl', x.say]), ...both('sylIntro'), ...both('sylHear'), ...both('sylPic'),
       ...both('sylBuild'), ...both('again'), ...PRAISE.map(([pl]) => ['pl', pl])]
     : dg
@@ -946,7 +998,7 @@ function startLesson(L) {
   function finish() {
     fill.style.width = '100%';
     const stars = mistakes <= 1 ? 3 : mistakes <= 3 ? 2 : 1;
-    const k = dg || sy ? L.key : L.up;
+    const k = dg || sy || nm ? L.key : L.up;
     prog.stars[k] = Math.max(prog.stars[k] || 0, stars);
     const dayGoal = lessonDone(stars);
     setTimeout(() => showDone(L, stars, dayGoal), 300);
@@ -1233,11 +1285,12 @@ async function tracer(wrap, ch, onPass) {
 }
 
 function showDone(L, stars, dayGoal) {
-  const dg = L.kind === 'dg', sy = L.kind === 'sy';
-  const nx = sy ? SYLL[L.idx + 1] : dg ? (UNITS[L.idx + 1] || SYLL[0]) : (LETTERS[L.idx + 1] || UNITS[0]);
-  const label = x => x.kind === 'sy' ? x.icon + ' ' + x.items[0].s + ' ' + x.items[1].s + '…' : x.kind === 'dg' ? x.t : x.up + x.lo;
+  const dg = L.kind === 'dg', sy = L.kind === 'sy', nm = L.kind === 'nm';
+  const nx = nm ? NUMS[L.idx + 1] : sy ? (SYLL[L.idx + 1] || NUMS[0]) : dg ? (UNITS[L.idx + 1] || SYLL[0]) : (LETTERS[L.idx + 1] || UNITS[0]);
+  const label = x => x.kind === 'nm' ? x.icon + ' ' + x.label : x.kind === 'sy' ? x.icon + ' ' + x.items[0].s + ' ' + x.items[1].s + '…' : x.kind === 'dg' ? x.t : x.up + x.lo;
   screen(h('div', { class: 'done' },
     h('div', { class: 'stars' }, [1, 2, 3].map(k => h('span', { class: k <= stars ? 'on' : '' }, '★'))),
+    nm ? h('div', { class: 'show pr sy-done' }, L.icon + ' ' + L.label) :
     sy ? h('div', { class: 'show pr sy-done' }, L.items.map(x => x.s).join(' ')) : h('div', { class: 'show pr' }, dg ? L.t : L.up + L.lo),
     h('h2', {}, prog.name ? 'Молодец, ' + prog.name + '!' : 'Молодец!'),
     prog.challenge && h('div', { class: 'earned' }, '+' + stars + ' ⭐ в копилку'),
@@ -1248,7 +1301,7 @@ function showDone(L, stars, dayGoal) {
       'Дальше: ' + label(nx) + ' ➜'),
     h('button', { class: 'big-btn alt', onclick: () => showStage(stageOf(L)) }, '🏠 К урокам')));
   good();
-  say(dayGoal && prog.challenge ? both('dayDone') : both(stars === 3 ? 'done3' : sy ? 'doneSyl' : dg ? 'doneDg' : 'done'));
+  say(dayGoal && prog.challenge ? both('dayDone') : both(stars === 3 ? 'done3' : nm ? 'doneNum' : sy ? 'doneSyl' : dg ? 'doneDg' : 'done'));
 }
 
 const daysWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; };
@@ -1416,6 +1469,144 @@ function syBuild(G, it, api) {
   const node = h('div', { class: 'step' },
     h('button', { class: 'prompt', onclick: speak }, '🔊 Собери слог'),
     h('div', { class: 'build' }, slotC, slotV),
+    repeatBtn(speak),
+    grid);
+  return { node, speak };
+}
+
+// ---------- числа ----------
+function showNumbers() {
+  const next = NUMS.find(g => !prog.stars[g.key]);
+  screen(
+    h('header', { class: 'ltop' },
+      h('button', { class: 'icon', onclick: showHome }, '←'),
+      h('div', { class: 'ttl' }, 'Числа'),
+      h('div', { class: 'icon', style: 'visibility:hidden' })),
+    next && h('button', { class: 'big-btn', onclick: () => startLesson(next) }, '▶ Учить: ' + next.label),
+    ...NUMS.map(g => {
+      const st = prog.stars[g.key] || 0;
+      const sample = g.idx === 3 ? '23 · 45 · 67 · 99' : g.nums.slice(0, 4).join(' · ') + ' …';
+      return h('button', { class: 'stage' + (st ? ' full' : '') + (g === next ? ' nextst' : ''), style: '--c:' + g.color, onclick: () => startLesson(g) },
+        h('span', { class: 'st-icon' }, g.icon),
+        h('span', { class: 'st-txt' },
+          h('span', { class: 'st-title' }, g.name),
+          h('span', { class: 'st-sub sy-list' }, sample)),
+        h('span', { class: 'st-cnt' }, st ? '⭐'.repeat(st) : ''));
+    }));
+}
+
+// Урок чисел: знакомство и 6 заданий по очереди разных видов
+function numberSteps(G) {
+  const big = G.idx === 3;
+  const intro = big ? shuffle(G.nums).slice(0, 6).sort((a, b) => a - b) : G.nums;
+  const tasks = shuffle(big ? G.nums : G.nums.filter(n => n > 0)).slice(0, 6);
+  const kinds = { hear: nmHear, read: nmRead, count: nmCount, build: nmBuild };
+  return [(g, api) => nmIntro(g, api, intro), ...tasks.map((n, k) => {
+    let kind = G.kinds[k % G.kinds.length];
+    if (kind === 'count' && n > 10) kind = 'hear';
+    return (g, api) => kinds[kind](g, n, api);
+  })];
+}
+
+// Слово числа, в котором выделены десятки: «czterdzieści pięć»
+function numNode(n) {
+  const w = numWord(n);
+  if (n > 20 && n % 10) { const t = NUM10[Math.floor(n / 10)]; return h('span', { class: 'nm-w' }, h('b', {}, t), w.slice(t.length)); }
+  return h('span', { class: 'nm-w' }, w);
+}
+
+function nmIntro(G, api, list) {
+  const speak = () => say([['ru', G.hint], ...both('numIntro')]);
+  const gate = listenGate(api, list.length, 'numFirst', {
+    wait: k => '👂 Послушано ' + k + ' из ' + list.length, done: '✅ Все числа послушаны!' });
+  const node = h('div', { class: 'step', style: '--c:' + G.color },
+    h('div', { class: 'nm-grid' + (G.idx === 3 ? ' wide' : '') }, list.map(n => {
+      const b = h('button', { class: 'nm-card' }, h('span', { class: 'nm-d' }, n), numNode(n));
+      b.onclick = gate.tap(b, () => say([['pl', numWord(n)]]));
+      return b;
+    })),
+    h('p', { class: 'hint' }, G.hint),
+    gate.count,
+    h('button', { class: 'big-btn alt', style: 'margin-top:auto', onclick: () => speak() }, '🔁 Повторить'),
+    gate.next);
+  return { node, speak };
+}
+
+// Похожие числа-ловушки: 12 и 20, 14 и 40, 45 и 54, соседние
+function numTraps(G, n) {
+  const c = new Set();
+  const add = x => { if (x !== n && x >= 0 && x <= 100) c.add(x); };
+  if (n >= 11 && n <= 19) { add((n - 10) * 10); add(n - 10); }
+  if (n % 10 === 0 && n >= 20 && n <= 90) { add(n / 10 + 10); add(n / 10); }
+  if (n > 20 && n % 10) { add((n % 10) * 10 + Math.floor(n / 10)); add(n + 10 > 99 ? n - 10 : n + 10); add(Math.floor(n / 10) * 10 + (n % 10 === 9 ? 1 : n % 10 + 1)); }
+  const out = shuffle([...c]).slice(0, 2);
+  for (const x of shuffle(G.nums)) if (out.length < 3 && x !== n && !out.includes(x) && x > 0) out.push(x);
+  return out.slice(0, 3);
+}
+
+function nmHear(G, n, api) {
+  return choice(api, {
+    prompt: 'Найди число', kind: 'nm',
+    speak: () => say([...both('numHear'), ['pl', numWord(n)]]),
+    show: h('div', { class: 'emo-big' }, '👂'),
+    options: [{ label: String(n), correct: true }, ...numTraps(G, n).map(x => ({ label: String(x) }))],
+    onWrong: () => say([again(), ['pl', numWord(n)]]),
+  });
+}
+
+// Видим цифры — выбираем, как число называется. Озвучка только после ответа.
+function nmRead(G, n, api) {
+  return choice(api, {
+    prompt: 'Как называется?', kind: 'nmw',
+    speak: () => say(both('numRead')),
+    show: h('div', { class: 'show pr' }, n),
+    options: [{ label: numWord(n), correct: true }, ...numTraps(G, n).map(x => ({ label: numWord(x) }))],
+    onRight: () => say([['pl', numWord(n)], praise()]),
+  });
+}
+
+const COUNT_EMO = ['🍎', '⭐', '🐟', '🎈', '🐱', '🌸', '🚗', '🍓'];
+function nmCount(G, n, api) {
+  const e = COUNT_EMO[Math.floor(Math.random() * COUNT_EMO.length)];
+  const near = shuffle([n - 2, n - 1, n + 1, n + 2].filter(x => x >= 1 && x <= 10)).slice(0, 3);
+  return choice(api, {
+    prompt: 'Сколько?', kind: 'nm',
+    speak: () => say(both('numCount')),
+    show: h('div', { class: 'nm-count' }, Array.from({ length: n }, () => h('span', {}, e))),
+    options: [{ label: String(n), correct: true }, ...near.map(x => ({ label: String(x) }))],
+    onRight: () => say([['pl', numWord(n)], praise()]),
+  });
+}
+
+// Слышим «czterdzieści pięć» — собираем: сначала десятки, потом единицы
+function nmBuild(G, n, api) {
+  const t = Math.floor(n / 10), u = n % 10;
+  const speak = () => say([...both('numBuild'), ['pl', numWord(n)]]);
+  const slotT = h('span', { class: 'slot' }, '?'), slotU = h('span', { class: 'slot' }, '?');
+  const grid = h('div', { class: 'opts' });
+  let phase = 0, done = false;
+  function fill(correct, pool, onOk) {
+    grid.replaceChildren(...shuffle([correct, ...shuffle(pool.filter(x => x !== correct)).slice(0, 3)]).map(o => {
+      const b = h('button', { class: 'opt nmw' }, o);
+      b.addEventListener('click', () => {
+        if (done || b.disabled) return;
+        if (o === correct) { b.classList.add('ok'); onOk(); }
+        else { b.classList.add('no'); b.disabled = true; bad(); api.miss(); say([again(), ['pl', numWord(n)]]); }
+      });
+      return b;
+    }));
+  }
+  fill(NUM10[t], NUM10.slice(2, 10), () => {
+    tone([660, 880], 0.1, 'triangle');
+    slotT.textContent = t; slotT.classList.add('on'); phase = 1;
+    setTimeout(() => fill(NUM1[u], NUM1.slice(1, 10), () => {
+      good(); slotU.textContent = u; slotU.classList.add('on'); done = true;
+      afterSpeech(say([['pl', numWord(n)], praise()]), grid, api.next);
+    }), 350);
+  });
+  const node = h('div', { class: 'step' },
+    h('button', { class: 'prompt', onclick: speak }, '🔊 Собери число'),
+    h('div', { class: 'build' }, slotT, slotU),
     repeatBtn(speak),
     grid);
   return { node, speak };

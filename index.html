@@ -53,7 +53,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .link-box .url{font-size:17px;font-weight:800;color:var(--brand);word-break:break-all;-webkit-user-select:text;user-select:text;background:#f4f0ff;border-radius:12px;padding:10px 12px}
 .help-ok{margin:0;background:#e3f7ee;color:#127a52;border-radius:18px;padding:12px 14px;font-size:17px;font-weight:900;text-align:center}
 
-.cheer{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:50;background:#fff;border-radius:28px;padding:18px 34px 16px;text-align:center;box-shadow:0 8px 0 var(--line),0 12px 40px rgba(43,35,64,.18);border:4px solid var(--ok);pointer-events:none;animation:cheer 1.5s ease forwards}
+.cheer{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:50;background:#fff;border-radius:28px;padding:18px 34px 16px;text-align:center;box-shadow:0 8px 0 var(--line),0 12px 40px rgba(43,35,64,.18);border:4px solid var(--ok);pointer-events:none;animation:cheer 1.1s ease forwards}
 .cheer-pl{font-size:44px;font-weight:900;color:var(--ok);line-height:1.1}
 .cheer-ru{font-size:20px;font-weight:800;color:var(--muted);margin-top:4px}
 @keyframes cheer{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
@@ -350,14 +350,15 @@ let lastPraise = null;
 function praise() {
   const [pl, ru] = pick(PRAISE.filter(p => p !== lastPraise));
   lastPraise = PRAISE.find(p => p[0] === pl);
-  document.querySelectorAll('.cheer').forEach(e => e.remove());
+  clearCheer();
   const el = h('div', { class: 'cheer' }, h('div', { class: 'cheer-pl' }, pl), h('div', { class: 'cheer-ru' }, ru));
   document.body.append(el);
   setTimeout(() => el.remove(), 1500);
   return ['pl', pl];
 }
 const again = () => (againN++ % 2 ? ['pl', P_PL.again] : ['ru', P.again]);
-function screen(...nodes) { app.replaceChildren(...nodes.filter(Boolean)); window.scrollTo(0, 0); }
+const clearCheer = () => document.querySelectorAll('.cheer').forEach(e => e.remove());
+function screen(...nodes) { clearCheer(); app.replaceChildren(...nodes.filter(Boolean)); window.scrollTo(0, 0); }
 
 // ---------- прогресс ----------
 const KEY = 'polski-abc-v1';
@@ -698,6 +699,7 @@ function startLesson(L) {
   function show() {
     fill.style.width = (i / steps.length * 100) + '%';
     cur = steps[i](L, api);
+    clearCheer();
     body.replaceChildren(cur.node);
     cur.speak();
     if (cur.mounted) cur.mounted();

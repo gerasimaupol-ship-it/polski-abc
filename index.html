@@ -159,8 +159,8 @@ const RAW = [
   ['W','w',2,'В','в','wu','woda','💧','Новая буква. Читается В.',null],
   ['Z','z',2,'З','з','zet','zebra','🦓','Новая буква. Читается З.',null],
   // 3 — Польские буквы
-  ['Ą','ą',3,'ОН','он','a z ogonkiem','wąż','🐍','Это А с хвостиком. Читается в нос, как ОН.','А'],
-  ['Ę','ę',3,'ЭН','эн','e z ogonkiem','gęś','🪿','Это Е с хвостиком. Читается в нос, как ЭН.','Э'],
+  ['Ą','ą',3,'ОН','он','a z ogonkiem','wąż','🐍','Это А с хвостиком. Читается в нос, как он.','А'],
+  ['Ę','ę',3,'ЭН','эн','e z ogonkiem','gęś','🪿','Это Е с хвостиком. Читается в нос, как эн.','Э'],
   ['Ć','ć',3,'ЧЬ','мягкое ч','cie','liść','🍃','Это Ц с чёрточкой. Читается как мягкая Ч.','Ц'],
   ['Ł','ł',3,'У','короткое у','eł','łódka','⛵','Это Л с чёрточкой. Читается как короткая У.','Л'],
   ['Ń','ń',3,'НЬ','мягкое н','eń','koń','🐴','Это Н с чёрточкой. Читается мягко, как в русском слове конь.','Н'],
@@ -202,6 +202,7 @@ const SIM = {
 const CYR = ['А','О','Э','К','М','Т','П','Ц','Б','Х','Ы','Н','У','Р','Д','Ф','Г','И','Й','Л','С','В','З','Ж','Ч','Ш','Е'];
 
 const PRAISE = ['Молодец!', 'Верно!', 'Отлично!', 'Супер!', 'Правильно!', 'Здорово!'];
+const PRAISE_PL = ['Brawo!', 'Dobrze!', 'Świetnie!', 'Super!', 'Doskonale!', 'Wspaniale!'];
 
 // ---------- Ступень 2: звуки из двух букв ----------
 // [буквы, группа, русский звук, как произнести звук (для голоса), подсказка по-русски (без латиницы),
@@ -212,15 +213,15 @@ const DRAW = [
   ['cz',0,'Ч','ч','Ц и З вместе читаются как Ч.','ЦЗ',['sz','c','ch'],'czapka','🧢','czekolada','🍫'],
   ['ch',0,'Х','х','Ц и Х вместе читаются просто как Х.','ЦХ',['cz','c','k'],'chleb','🍞','mucha','🪰'],
   ['rz',0,'Ж','ж','Р и З вместе читаются как Ж. Так же, как З с точкой.','РЗ',['r','sz','z'],'rzeka','🏞️','morze','🌊'],
-  ['dz',0,'ДЗ','дз','Д и З вместе читаются слитно, одним звуком: ДЗ.','Д',['dż','dź','z'],'dzwon','🔔','kukurydza','🌽'],
-  ['dż',0,'ДЖ','дж','Д и З с точкой вместе читаются слитно, как ДЖ.','ДЗ',['dz','dź','cz'],'dżungla','🌴','dżinsy','👖'],
-  ['dź',0,'ДЖЬ','мягкое дж','Д и З с чёрточкой вместе читаются как мягкое ДЖ.','ДЗ',['dż','dz','ć'],'dźwig','🏗️','łódź','🚣'],
+  ['dz',0,'ДЗ','дз','Д и З вместе читаются слитно, одним звуком: дз.','Д',['dż','dź','z'],'dzwon','🔔','kukurydza','🌽'],
+  ['dż',0,'ДЖ','дж','Д и З с точкой вместе читаются слитно, как дж.','ДЗ',['dz','dź','cz'],'dżungla','🌴','dżinsy','👖'],
+  ['dź',0,'ДЖЬ','мягкое дж','Д и З с чёрточкой вместе читаются как мягкое дж.','ДЗ',['dż','dz','ć'],'dźwig','🏗️','łódź','🚣'],
   // 1 — Мягкие звуки: буква i после согласной
   ['ci',1,'ЧЬ','мягкое ч','Если после Ц стоит И, звук становится мягким: читается как мягкая Ч.','ЦИ',['cy','czy','si'],'ciastko','🍪','ciężarówka','🚚'],
   ['si',1,'ЩЬ','мягкое щ','Если после С стоит И, звук становится мягким, почти как Щ.','СИ',['sy','szy','ci'],'siedem','7️⃣','siekiera','🪓'],
   ['zi',1,'ЖЬ','мягкое ж','Если после З стоит И, звук становится мягким: читается как мягкая Ж.','ЗИ',['zy','ży','si'],'zima','⛄','ziemia','🌍'],
   ['ni',1,'НЬ','мягкое н','Если после Н стоит И, звук становится мягким, как в русском слове няня.','НИ',['ny','n','mi'],'niedźwiedź','🐻','pianino','🎹'],
-  ['dzi',1,'ДЖЬ','мягкое дж','Если после ДЗ стоит И, звук становится мягким: читается как мягкое ДЖ.','ДЗИ',['dzy','dży','zi'],'dziecko','👶','dzik','🐗'],
+  ['dzi',1,'ДЖЬ','мягкое дж','Если после Д и З стоит И, звук становится мягким: читается как мягкое дж.','ДЗИ',['dzy','dży','zi'],'dziecko','👶','dzik','🐗'],
 ];
 const UNITS = DRAW.map((r, i) => ({
   kind: 'dg', t: r[0], g: r[1], ru: r[2], snd: r[3], hint: r[4], trap: r[5], sims: r[6],
@@ -258,7 +259,33 @@ const P = {
   doneDg: 'Молодец! Звук выучен.',
   menu: 'Выбери, что будем учить.',
 };
-const P_PL = { test: 'Dzień dobry! Polski głos.', hello: 'Cześć! Uczymy się polskiego!' };
+// Те же задания по-польски: звучат сразу после русской фразы.
+// Задания «выбери русскую букву» (read, readDg) по-польски не повторяются.
+const P_PL = {
+  test: 'Dzień dobry! Polski głos.',
+  hello: 'Cześć! Uczymy się polskiego!',
+  again: 'Spróbuj jeszcze raz.',
+  caseQ: 'Znajdź małą literę do tej wielkiej litery.',
+  handLo: 'Znajdź taką samą małą literę, ale pisaną.',
+  handUp: 'Znajdź taką samą wielką literę, ale pisaną.',
+  traceUp: 'Napisz palcem wielką literę po śladzie.',
+  traceLo: 'Napisz palcem małą literę po śladzie.',
+  traceStart: 'Prowadź palec po literze.',
+  traceTrack: 'Staraj się prowadzić palec po śladzie.',
+  traceAll: 'Napisz całą literę, do końca.',
+  done3: 'Super! Trzy gwiazdki!',
+  done: 'Brawo! Znasz już tę literę.',
+  abc: 'To jest polski alfabet. Dotknij litery, a usłyszysz, jak się nazywa.',
+  handDg: 'Znajdź takie same litery, ale pisane.',
+  wordDg: 'Posłuchaj słowa i znajdź, jak się je pisze.',
+  picDg: 'Przeczytaj słowo i znajdź obrazek.',
+  doneDg: 'Brawo! Znasz już ten dźwięk.',
+  menu: 'Wybierz, czego będziemy się uczyć.',
+};
+// Фраза по-русски, затем по-польски (если перевод есть)
+const both = k => P_PL[k] ? [['ru', P[k]], ['pl', P_PL[k]]] : [['ru', P[k]]];
+const introPl = L => 'To jest litera ' + L.name + '.';
+const hearPl = L => 'Znajdź literę ' + L.name + '.';
 const hearText = L => 'Найди букву, которая читается как ' + L.snd + '.';
 const hearDg = U => 'Найди буквы, которые читаются как ' + U.snd + '.';
 function allPhrases() {
@@ -266,8 +293,9 @@ function allPhrases() {
     ...Object.values(P).map(t => ['ru', t]),
     ...Object.values(P_PL).map(t => ['pl', t]),
     ...PRAISE.map(t => ['ru', t]),
+    ...PRAISE_PL.map(t => ['pl', t]),
     ...GROUPS.map(g => ['ru', g.say]),
-    ...LETTERS.flatMap(L => [['ru', L.hint], ['ru', hearText(L)], ['pl', L.word], ['pl', L.name]]),
+    ...LETTERS.flatMap(L => [['ru', L.hint], ['ru', hearText(L)], ['pl', L.word], ['pl', L.name], ['pl', introPl(L)], ['pl', hearPl(L)]]),
     ...DGROUPS.map(g => ['ru', g.say]),
     ...UNITS.flatMap(U => [['ru', U.hint], ['ru', hearDg(U)], ['pl', U.w1], ['pl', U.w2]]),
   ];
@@ -293,6 +321,10 @@ function h(tag, props, ...kids) {
 }
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.random() * a.length | 0];
+// Похвала и «попробуй ещё раз» по очереди: то по-русски, то по-польски
+let praiseN = 0, againN = 0;
+const praise = () => (praiseN++ % 2 ? ['pl', pick(PRAISE_PL)] : ['ru', pick(PRAISE)]);
+const again = () => (againN++ % 2 ? ['pl', P_PL.again] : ['ru', P.again]);
 function screen(...nodes) { app.replaceChildren(...nodes.filter(Boolean)); window.scrollTo(0, 0); }
 
 // ---------- прогресс ----------
@@ -454,7 +486,7 @@ function showHome(stopVoice = true) {
     h('header', { class: 'top' },
       h('div', { class: 'logo' }, 'Polski ', h('span', {}, 'ABC')),
       h('div', { class: 'total' }, '⭐ ' + total)),
-    h('button', { class: 'prompt', onclick: () => say([['ru', P.menu]]) }, '🔊 Что будем учить?'),
+    h('button', { class: 'prompt', onclick: () => say(both('menu')) }, '🔊 Что будем учить?'),
     ...stages.map(st => h('button', { class: 'stage' + (st.done === st.all ? ' full' : ''), style: '--c:' + st.color, onclick: () => showStage(st.n) },
       h('span', { class: 'st-icon' }, st.icon),
       h('span', { class: 'st-txt' },
@@ -494,7 +526,7 @@ function showStage(n, stopVoice = true) {
 const stageOf = L => L.kind === 'dg' ? 2 : 1;
 
 function showAlphabet() {
-  const intro = () => say([['ru', P.abc]]);
+  const intro = () => say(both('abc'));
   screen(
     h('header', { class: 'ltop' },
       h('button', { class: 'icon', onclick: showHome }, '←'),
@@ -521,9 +553,10 @@ function startLesson(L) {
   ];
   preload(dg
     ? [['ru', L.hint], ['pl', L.w1], ['pl', L.w2], ['ru', hearDg(L)], ['ru', P.readDg], ['ru', P.handDg],
-      ['ru', P.wordDg], ['ru', P.picDg], ['ru', P.again], ...PRAISE.map(t => ['ru', t])]
+      ...both('wordDg'), ...both('picDg'), ...both('handDg'), ...both('again'), ...PRAISE.map(t => ['ru', t]), ...PRAISE_PL.map(t => ['pl', t])]
     : [['ru', L.hint], ['pl', L.word], ['ru', hearText(L)], ['ru', P.read], ['ru', P.caseQ],
-      ['ru', P.handLo], ['ru', P.handUp], ['ru', P.traceUp], ['ru', P.traceLo], ['ru', P.again], ...PRAISE.map(t => ['ru', t])]);
+      ...both('handLo'), ...both('handUp'), ...both('traceUp'), ...both('traceLo'), ...both('caseQ'), ...both('again'),
+      ['pl', introPl(L)], ['pl', hearPl(L)], ...PRAISE.map(t => ['ru', t]), ...PRAISE_PL.map(t => ['pl', t])]);
   const fill = h('i');
   const body = h('main', { class: 'lbody' });
   screen(
@@ -561,14 +594,15 @@ function wordNode(L) {
 }
 
 function stepIntro(L, api) {
-  const speak = () => say([['ru', L.hint], ['pl', L.word]]);
+  const speak = () => say([['ru', L.hint], ['pl', introPl(L)], ['pl', L.word]]);
   const node = h('div', { class: 'step' },
     h('div', { class: 'pair' },
       h('div', { class: 'card' }, h('div', { class: 'pr' }, L.up + L.lo), h('div', { class: 'cap' }, 'печатная')),
       h('div', { class: 'card' }, h('div', { class: 'hw' }, L.up + L.lo), h('div', { class: 'cap' }, 'письменная'))),
     h('button', { class: 'word', onclick: () => say([['pl', L.word]]) }, h('span', { class: 'emo' }, L.emoji), wordNode(L)),
     h('p', { class: 'hint' + (L.trap ? ' trap' : '') }, L.hint),
-    h('button', { class: 'big-btn', style: 'margin-top:auto', onclick: api.next }, 'Дальше ➜'));
+    h('button', { class: 'big-btn alt', style: 'margin-top:auto', onclick: () => speak() }, '🔁 Повторить'),
+    h('button', { class: 'big-btn', onclick: api.next }, 'Дальше ➜'));
   return { node, speak };
 }
 
@@ -595,11 +629,11 @@ function choice(api, { prompt, speak, show, options, kind, onWrong, onRight }) {
       if (done || b.disabled) return;
       if (o.correct) {
         done = true; b.classList.add('ok'); good();
-        if (onRight) onRight(); else say([['ru', pick(PRAISE)]]);
+        if (onRight) onRight(); else say([praise()]);
         setTimeout(api.next, onRight ? 1800 : 1100);
       } else {
         b.classList.add('no'); b.disabled = true; bad(); api.miss();
-        (onWrong || (() => say([['ru', P.again]])))();
+        (onWrong || (() => say([again()])))();
       }
     });
     grid.append(b);
@@ -611,7 +645,7 @@ function stepHear(L, api) {
   const others = distract(L, 3, x => x.ru !== L.ru);
   return choice(api, {
     prompt: 'Найди букву', kind: 'pr',
-    speak: () => say([['ru', hearText(L)], ['pl', L.word]]),
+    speak: () => say([['ru', hearText(L)], ['pl', hearPl(L)], ['pl', L.word]]),
     show: h('div', { class: 'emo-big' }, L.emoji),
     options: [{ label: L.up, correct: true }, ...others.map(x => ({ label: x.up }))],
   });
@@ -635,7 +669,7 @@ function stepCase(L, api) {
   const others = distract(L, 3);
   return choice(api, {
     prompt: 'Найди маленькую', kind: 'pr',
-    speak: () => say([['ru', P.caseQ]]),
+    speak: () => say(both('caseQ')),
     show: h('div', { class: 'show pr' }, L.up),
     options: [{ label: L.lo, correct: true }, ...others.map(x => ({ label: x.lo }))],
   });
@@ -645,7 +679,7 @@ function stepHand(L, api, which) {
   const others = distract(L, 3);
   return choice(api, {
     prompt: 'Найди письменную', kind: 'hw',
-    speak: () => say([['ru', which === 'lo' ? P.handLo : P.handUp]]),
+    speak: () => say(both(which === 'lo' ? 'handLo' : 'handUp')),
     show: h('div', { class: 'show pr' }, L[which]),
     options: [{ label: L[which], correct: true }, ...others.map(x => ({ label: x[which] }))],
   });
@@ -653,7 +687,7 @@ function stepHand(L, api, which) {
 
 function stepTrace(L, api, which) {
   const ch = L[which];
-  const speak = () => say([['ru', which === 'up' ? P.traceUp : P.traceLo]]);
+  const speak = () => say(both(which === 'up' ? 'traceUp' : 'traceLo'));
   const wrap = h('div', { class: 'tracebox' });
   let tr = null;
   const node = h('div', { class: 'step' },
@@ -665,7 +699,7 @@ function stepTrace(L, api, which) {
   return {
     node, speak,
     mounted() {
-      tracer(wrap, ch, () => { good(); say([['ru', pick(PRAISE)]]); setTimeout(api.next, 1200); }).then(t => tr = t);
+      tracer(wrap, ch, () => { good(); say([praise()]); setTimeout(api.next, 1200); }).then(t => tr = t);
     },
   };
 }
@@ -745,13 +779,13 @@ async function tracer(wrap, ch, onPass) {
     return { cov: cc ? cu / cc : 0, prec: u ? ut / u : 0 };
   }
   function check(manual) {
-    if (passed || !strokes.length) { if (manual && !strokes.length) say([['ru', P.traceStart]]); return; }
+    if (passed || !strokes.length) { if (manual && !strokes.length) say(both('traceStart')); return; }
     const { cov, prec } = score();
     if ((cov >= 0.85 && prec >= 0.72) || (manual && cov >= 0.65 && prec >= 0.62)) {
       passed = true; ink.classList.add('win'); onPass();
     } else if (manual) {
       bad();
-      say([['ru', prec < 0.62 ? P.traceTrack : P.traceAll]]);
+      say(both(prec < 0.62 ? 'traceTrack' : 'traceAll'));
     }
   }
   return { clear() { if (!passed) { strokes = []; redraw(); } }, check };
@@ -768,7 +802,7 @@ function showDone(L, stars) {
       'Дальше: ' + (nx.kind === 'dg' ? nx.t : nx.up + nx.lo) + ' ➜'),
     h('button', { class: 'big-btn alt', onclick: () => showStage(stageOf(L)) }, '🏠 К урокам')));
   good();
-  say([['ru', stars === 3 ? P.done3 : dg ? P.doneDg : P.done]]);
+  say(both(stars === 3 ? 'done3' : dg ? 'doneDg' : 'done'));
 }
 
 // ---------- уроки «звуки из двух букв» ----------
@@ -793,7 +827,8 @@ function dgIntro(U, api) {
     h('button', { class: 'word', onclick: () => say([['pl', U.w1]]) }, h('span', { class: 'emo' }, U.e1), markWord(U.w1, U.t)),
     h('button', { class: 'word', onclick: () => say([['pl', U.w2]]) }, h('span', { class: 'emo' }, U.e2), markWord(U.w2, U.t)),
     h('p', { class: 'hint' }, U.hint),
-    h('button', { class: 'big-btn', style: 'margin-top:auto', onclick: api.next }, 'Дальше ➜'));
+    h('button', { class: 'big-btn alt', style: 'margin-top:auto', onclick: () => speak() }, '🔁 Повторить'),
+    h('button', { class: 'big-btn', onclick: api.next }, 'Дальше ➜'));
   return { node, speak };
 }
 
@@ -822,7 +857,7 @@ function dgRead(U, api) {
 function dgHand(U, api) {
   return choice(api, {
     prompt: 'Найди письменные', kind: 'hw',
-    speak: () => say([['ru', P.handDg]]),
+    speak: () => say(both('handDg')),
     show: h('div', { class: 'show pr' }, U.t),
     options: [{ label: U.t, correct: true }, ...U.sims.map(s => ({ label: s }))],
   });
@@ -834,7 +869,7 @@ function dgWord(U, api) {
   const fakes = [...new Set(U.sims.map(s => U.w1.slice(0, at) + s + U.w1.slice(at + U.t.length)))].filter(w => w !== U.w1);
   return choice(api, {
     prompt: 'Как пишется?', kind: 'wd',
-    speak: () => say([['ru', P.wordDg], ['pl', U.w1]]),
+    speak: () => say([...both('wordDg'), ['pl', U.w1]]),
     show: h('div', { class: 'emo-big' }, U.e1),
     options: [{ label: U.w1, correct: true }, ...fakes.slice(0, 3).map(w => ({ label: w }))],
     onWrong: () => say([['pl', U.w1]]),
@@ -846,10 +881,10 @@ function dgPic(U, api) {
   const others = shuffle(UNITS.filter(x => x !== U).flatMap(x => [x.e1, x.e2]).filter(e => e !== U.e2)).slice(0, 3);
   return choice(api, {
     prompt: 'Прочитай слово', kind: 'em',
-    speak: () => say([['ru', P.picDg]]),
+    speak: () => say(both('picDg')),
     show: h('div', { class: 'show wd' }, markWord(U.w2, U.t, '')),
     options: [{ label: U.e2, correct: true }, ...others.map(e => ({ label: e }))],
-    onRight: () => say([['pl', U.w2], ['ru', pick(PRAISE)]]),
+    onRight: () => say([['pl', U.w2], praise()]),
   });
 }
 

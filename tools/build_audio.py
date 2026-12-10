@@ -42,10 +42,12 @@ def phrases():
 # Все записи выравниваются по громкости. Польский чуть громче русского (по просьбе родителя).
 # При смене громкости меняйте и метку: файлы получат новые имена, и телефоны скачают их заново.
 NORM = {
-    'ru': ('n6|', -16.0),
-    'pl': ('n5|', -14.0),
+    # (метка, громкость LUFS, скорость речи)
+    'ru': ('n7|', -16.0, 1.1),   # русский на 10% быстрее (по просьбе родителя)
+    'pl': ('n5|', -14.0, 1.0),
 }
-OLD_TAGS = ['n1|', '']  # прежние варианты файлов, из которых можно пересчитать громкость без новой озвучки
+# Прежние варианты файлов с исходной скоростью, из которых можно пересчитать без новой озвучки
+OLD_TAGS = ['n6|', 'n1|', '']
 PEAK_DB = -1.5
 
 
@@ -81,7 +83,7 @@ def measure(path):
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', o)[-1]), float(re.findall(r'Peak:\s+(-?[\d.]+) dBFS', o)[-1])
 
 
-def normalize(src, dst, target):
+def normalize(src, dst, target, tempo=1.0):
     """Громкость к target LUFS; если пики упираются в потолок — мягкий лимитер."""
     # Сначала мягкий компрессор срезает резкие пики (шипящие), потом подгоняем громкость,
     # лимитер страхует от перегрузки. Громкость считается уже после компрессора.
@@ -89,6 +91,7 @@ def normalize(src, dst, target):
     subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-af',
                     # длинные паузы между предложениями (у русского голоса бывают до 2 с) сокращаем до ~0,25 с
                     'silenceremove=stop_periods=-1:stop_duration=0.2:stop_threshold=-40dB:stop_silence=0.05:detection=peak,'
+                    + (f'atempo={tempo},' if tempo != 1.0 else '') +
                     'acompressor=threshold=-20dB:ratio=2.5:attack=3:release=60', tmp], check=True)
     lufs, peak = measure(tmp)
     gain = target - lufs
@@ -137,14 +140,14 @@ def main():
         dst = os.path.join(AUDIO, fname(l, t))
         old = existing_source(l, t)
         if old:  # уже озвучено — только пересчитываем громкость
-            normalize(old, dst, NORM[l][1])
+            normalize(old, dst, NORM[l][1], NORM[l][2])
             print(f'  {i}/{len(todo)} выровнено [{l}] {t}')
             continue
         key = key or open(os.path.expanduser('~/.elevenlabs_key')).read().strip()
         os.makedirs(SRC, exist_ok=True)
         raw = src_path(l, t)
         tts(key, l, t, raw)
-        normalize(raw, dst, NORM[l][1])
+        normalize(raw, dst, NORM[l][1], NORM[l][2])
         print(f'  {i}/{len(todo)} [{l}] {t}')
     # удалить записи фраз, которых больше нет
     keep = set(index.values())

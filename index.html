@@ -110,6 +110,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .ink.win{animation:pop .5s}
 .row{display:flex;gap:12px;margin-top:auto}
 .mid-btn{flex:1;padding:16px;border-radius:20px;background:var(--brand);color:#fff;font-size:19px;font-weight:900;box-shadow:0 4px 0 var(--brand-d)}
+.mid-btn.ready{background:var(--ok);box-shadow:0 4px 0 #15805a;animation:pulse 1.2s infinite}
 .mid-btn.alt{background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line)}
 
 /* Финиш */
@@ -695,13 +696,15 @@ function stepTrace(L, api, which) {
   const speak = () => say(both(which === 'up' ? 'traceUp' : 'traceLo'));
   const wrap = h('div', { class: 'tracebox' });
   let tr = null;
+  const doneBtn = h('button', { class: 'mid-btn', onclick: () => tr && tr.check() }, '✓ Готово');
+  wrap.addEventListener('trace', e => doneBtn.classList.toggle('ready', e.detail));
   const node = h('div', { class: 'step' },
     h('button', { class: 'prompt', onclick: speak }, '🔊 ' + (which === 'up' ? 'Обведи большую' : 'Обведи маленькую')),
     wrap,
     repeatBtn(speak, 'margin-top:auto'),
     h('div', { class: 'row', style: 'margin-top:0' },
       h('button', { class: 'mid-btn alt', onclick: () => tr && tr.clear() }, '🧽 Стереть'),
-      h('button', { class: 'mid-btn', onclick: () => tr && tr.check(true) }, '✓ Готово')));
+      doneBtn));
   return {
     node, speak,
     mounted() {
@@ -711,6 +714,9 @@ function stepTrace(L, api, which) {
 }
 
 // ---------- обводка ----------
+// Порог зачёта обводки: доля буквы, покрытая пальцем, и доля следа, попавшая на дорожку
+// и самый большой необведённый кусок (доля буквы)
+const PASS_COV = 0.8, PASS_PREC = 0.62, PASS_GAP = 0.03;
 const HW_FONT = s => `400 ${s}px "Playwrite PL"`;
 async function tracer(wrap, ch, onPass) {
   try { await document.fonts.load(HW_FONT(100), ch); } catch (e) {}
@@ -747,15 +753,40 @@ async function tracer(wrap, ch, onPass) {
 
   // Маски на сетке N×N для проверки
   const N = 64, sc = N / S;
-  const mask = draw => {
-    const c = document.createElement('canvas'); c.width = c.height = N;
+  const mask = (draw, n = N) => {
+    const c = document.createElement('canvas'); c.width = c.height = n;
     const cx = c.getContext('2d', { willReadFrequently: true }); draw(cx);
-    const d = cx.getImageData(0, 0, N, N).data, a = new Uint8Array(N * N);
-    for (let i = 0; i < N * N; i++) a[i] = d[i * 4 + 3] > 90 ? 1 : 0;
+    const d = cx.getImageData(0, 0, n, n).data, a = new Uint8Array(n * n);
+    for (let i = 0; i < n * n; i++) a[i] = d[i * 4 + 3] > 90 ? 1 : 0;
     return a;
   };
   const TRACK = mask(c => glyph(c, sc, true, '#000', '#000'));
   const CORE = mask(c => glyph(c, sc, false, '#000'));
+  // Более мелкая сетка, чтобы найти пропущенный кусок буквы (например, перекладину у А)
+  const N2 = 128, sc2 = N2 / S;
+  const CORE2 = mask(c => glyph(c, sc2, false, '#000'), N2);
+  const core2 = CORE2.reduce((a, b) => a + b, 0);
+  // Самый большой связный кусок буквы, которого палец не коснулся
+  function biggestGap() {
+    const U = mask(c => strokes.forEach(s => drawStroke(c, s, sc2)), N2);
+    const seen = new Uint8Array(N2 * N2);
+    let best = 0;
+    for (let i = 0; i < N2 * N2; i++) {
+      if (!CORE2[i] || U[i] || seen[i]) continue;
+      let size = 0; const st = [i]; seen[i] = 1;
+      while (st.length) {
+        const j = st.pop(); size++;
+        const x = j % N2, y = (j / N2) | 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy, k = ny * N2 + nx;
+          if (nx < 0 || ny < 0 || nx >= N2 || ny >= N2 || seen[k] || !CORE2[k] || U[k]) continue;
+          seen[k] = 1; st.push(k);
+        }
+      }
+      if (size > best) best = size;
+    }
+    return core2 ? best / core2 : 0;
+  }
 
   let strokes = [], curS = null, passed = false;
   const ic = ink.getContext('2d');
@@ -771,7 +802,13 @@ async function tracer(wrap, ch, onPass) {
   const pos = e => { const r = ink.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   ink.addEventListener('pointerdown', e => { if (passed) return; e.preventDefault(); ink.setPointerCapture(e.pointerId); curS = [pos(e)]; strokes.push(curS); redraw(); });
   ink.addEventListener('pointermove', e => { if (!curS) return; e.preventDefault(); curS.push(pos(e)); redraw(); });
-  const end = () => { if (!curS) return; curS = null; check(false); };
+  // Сама обводка ничего не засчитывает: ребёнок нажимает «Готово», когда закончил.
+  // Если буква уже обведена хорошо, кнопка «Готово» начинает мигать как подсказка.
+  const end = () => {
+    if (!curS) return; curS = null;
+    const { cov, prec, gap } = score();
+    wrap.dispatchEvent(new CustomEvent('trace', { detail: cov >= PASS_COV && prec >= PASS_PREC && gap <= PASS_GAP }));
+  };
   ink.addEventListener('pointerup', end);
   ink.addEventListener('pointercancel', end);
 
@@ -782,19 +819,20 @@ async function tracer(wrap, ch, onPass) {
       if (CORE[i]) { cc++; if (U[i]) cu++; }
       if (U[i]) { u++; if (TRACK[i]) ut++; }
     }
-    return { cov: cc ? cu / cc : 0, prec: u ? ut / u : 0 };
+    return { cov: cc ? cu / cc : 0, prec: u ? ut / u : 0, gap: biggestGap() };
   }
-  function check(manual) {
-    if (passed || !strokes.length) { if (manual && !strokes.length) say(both('traceStart')); return; }
-    const { cov, prec } = score();
-    if ((cov >= 0.85 && prec >= 0.72) || (manual && cov >= 0.65 && prec >= 0.62)) {
+  function check() {
+    if (passed) return;
+    if (!strokes.length) { say(both('traceStart')); return; }
+    const { cov, prec, gap } = score();
+    if (cov >= PASS_COV && prec >= PASS_PREC && gap <= PASS_GAP) {
       passed = true; ink.classList.add('win'); onPass();
-    } else if (manual) {
+    } else {
       bad();
-      say(both(prec < 0.62 ? 'traceTrack' : 'traceAll'));
+      say(both(prec < PASS_PREC ? 'traceTrack' : 'traceAll'));
     }
   }
-  return { clear() { if (!passed) { strokes = []; redraw(); } }, check };
+  return { clear() { if (!passed) { strokes = []; redraw(); wrap.dispatchEvent(new CustomEvent('trace', { detail: false })); } }, check, score };
 }
 
 function showDone(L, stars) {

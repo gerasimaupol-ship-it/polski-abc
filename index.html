@@ -73,6 +73,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 /* Слоги */
 .sy-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sy-card{background:#fff;border-radius:22px;padding:8px 6px 10px;box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;align-items:center;gap:2px}
+.sy-card{position:relative}
+.sy-card.heard{box-shadow:0 4px 0 var(--ok);outline:3px solid var(--ok)}
+.sy-card.heard::after{content:'✓';position:absolute;top:6px;right:10px;font-size:20px;font-weight:900;color:var(--ok)}
+.sy-count{text-align:center;font-size:17px;font-weight:900;color:var(--muted)}
+.big-btn.locked{background:#c9c2dc;box-shadow:0 5px 0 #aaa2c2}
 .sy-card:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
 .sy-s{font-size:46px;font-weight:900;color:var(--c);line-height:1.15}
 .sy-w{font-size:17px;font-weight:800;white-space:nowrap}
@@ -357,6 +362,7 @@ const P = {
   picDg: 'Прочитай слово и найди картинку.',
   doneDg: 'Молодец! Звук выучен.',
   sylIntro: 'Нажми на каждый слог и послушай.',
+  sylFirst: 'Сначала нажми на каждый слог и послушай.',
   sylHear: 'Послушай и найди этот слог.',
   sylPic: 'Прочитай слог и найди картинку. Слово начинается с этого слога.',
   sylBuild: 'Послушай и собери слог из двух частей.',
@@ -389,6 +395,7 @@ const P_PL = {
   picDg: 'Przeczytaj słowo i znajdź obrazek.',
   doneDg: 'Brawo! Znasz już ten dźwięk.',
   sylIntro: 'Dotknij każdej sylaby i posłuchaj.',
+  sylFirst: 'Najpierw dotknij każdej sylaby.',
   sylHear: 'Posłuchaj i znajdź tę sylabę.',
   sylPic: 'Przeczytaj sylabę i znajdź obrazek.',
   sylBuild: 'Posłuchaj i ułóż sylabę.',
@@ -1285,15 +1292,33 @@ function syWord(it) {
   return h('span', { class: 'sy-w' }, it.e + ' ', h('b', {}, it.w.slice(0, it.s.length)), it.w.slice(it.s.length));
 }
 
+// Знакомство: «Дальше» включается, только когда ребёнок послушал каждый слог
 function syIntro(G, api) {
   const speak = () => say([['ru', G.hint], ...both('sylIntro')]);
+  const heard = new Set();
+  const count = h('div', { class: 'sy-count' });
+  const next = h('button', { class: 'big-btn locked', onclick: () => {
+    if (heard.size < G.items.length) { bad(); say(both('sylFirst')); return; }
+    api.next();
+  } }, 'Дальше ➜');
+  const update = () => {
+    const left = G.items.length - heard.size;
+    count.textContent = left ? '👂 Послушано ' + heard.size + ' из ' + G.items.length : '✅ Все слоги послушаны!';
+    next.classList.toggle('locked', left > 0);
+  };
   const node = h('div', { class: 'step', style: '--c:' + G.color },
-    h('div', { class: 'sy-grid' }, G.items.map(it =>
-      h('button', { class: 'sy-card', onclick: () => say([['pl', it.say]]) },
-        h('span', { class: 'sy-s' }, it.s), syWord(it)))),
+    h('div', { class: 'sy-grid' }, G.items.map(it => {
+      const card = h('button', { class: 'sy-card', onclick: () => {
+        say([['pl', it.say]]);
+        if (!heard.has(it)) { heard.add(it); card.classList.add('heard'); update(); }
+      } }, h('span', { class: 'sy-s' }, it.s), syWord(it));
+      return card;
+    })),
     h('p', { class: 'hint' }, G.hint),
+    count,
     h('button', { class: 'big-btn alt', style: 'margin-top:auto', onclick: () => speak() }, '🔁 Повторить'),
-    h('button', { class: 'big-btn', onclick: api.next }, 'Дальше ➜'));
+    next);
+  update();
   return { node, speak };
 }
 

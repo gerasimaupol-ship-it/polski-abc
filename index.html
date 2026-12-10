@@ -49,6 +49,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .help-lead{margin:0;font-size:17px;font-weight:800;line-height:1.45;color:var(--muted);text-align:center}
 .help .big-btn{margin-top:6px;font-size:19px;padding:14px}
 
+.one-tap:empty{display:none}
+.help-ok{margin:0;background:#e3f7ee;color:#127a52;border-radius:18px;padding:12px 14px;font-size:17px;font-weight:900;text-align:center}
+
 /* Главная */
 .top{display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:28px;font-weight:900}.logo span{color:var(--red)}
@@ -467,7 +470,14 @@ document.addEventListener('visibilitychange', () => {
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const INSTALLED = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 
+// Android (Chrome): браузер сообщает, что приложение можно установить. Запоминаем это,
+// чтобы в инструкции была кнопка «Установить» в одно касание. На iPhone такого нет.
+let installEvt = null, onInstallChange = null;
+window.addEventListener('beforeinstallprompt', e => { installEvt = e; if (onInstallChange) onInstallChange(); });
+window.addEventListener('appinstalled', () => { installEvt = null; if (onInstallChange) onInstallChange(true); });
+
 function showStart() {
+  onInstallChange = null;
   screen(h('div', { class: 'start' },
     h('div', { class: 'hero' }, '🇵🇱'),
     h('h1', {}, 'Polski ', h('span', {}, 'ABC')),
@@ -496,7 +506,21 @@ function showHelp() {
       h('li', {}, 'Откройте эту страницу в ', h('b', {}, 'Chrome'), '.'),
       h('li', {}, 'Нажмите ', h('b', {}, '⋮'), ' (три точки справа вверху).'),
       h('li', {}, 'Выберите ', h('b', {}, '«Установить приложение»'), ' или ', h('b', {}, '«Добавить на главный экран»'), '.')));
+  // Кнопка установки в одно касание (появляется, только если Chrome на Android это разрешает)
+  const oneTap = h('div', { class: 'one-tap' });
+  const drawOneTap = done => {
+    if (done) oneTap.replaceChildren(h('p', { class: 'help-ok' }, '✅ Готово! Иконка Polski ABC появится на главном экране.'));
+    else if (installEvt) oneTap.replaceChildren(h('button', { class: 'big-btn', onclick: async () => {
+      const ev = installEvt; if (!ev) return;
+      installEvt = null;
+      try { ev.prompt(); const r = await ev.userChoice; drawOneTap(r && r.outcome === 'accepted'); } catch (e) { drawOneTap(false); }
+    } }, '⬇️ Установить приложение'));
+    else oneTap.replaceChildren();
+  };
+  drawOneTap(false);
+  onInstallChange = drawOneTap;
   const install = [
+    oneTap,
     h('p', { class: 'help-lead' }, INSTALLED
       ? 'На этом телефоне приложение уже установлено. Инструкция пригодится, чтобы поставить его на другой телефон: откройте там ссылку gerasimaupol-ship-it.github.io/polski-abc'
       : 'Приложение ставится на телефон прямо с этой страницы, без App Store и Google Play. На экране появится иконка Polski ABC.'),

@@ -56,6 +56,7 @@
 - **Stage 2 «Звуки из двух букв»** — 12 digraphs: sz, cz, ch, rz, dz, dż, dź, ci, si, zi, ni, dzi (`DRAW` → `UNITS`, `DGROUPS`, `kind:'dg'`).
 - **Stage 3 «Слоги»** — 6 lessons × 6 syllables (`SRAW` → `SYLL`, `kind:'sy'`). Audio is «syllable… word» (`ma… mama`), the user's choice.
 - **Stage 4 «Числа»** — numbers 0–100 in 4 lessons (`NRAW` → `NUMS`, `kind:'nm'`, `numWord(n)`): 0–10, 11–20, tens, 21–99. Tasks: hear, read, count (0–10), build tens+units (21–99).
+- **Stage 5 «Ситуации»** — everyday scenes (`TRAW` → `SITS`, `kind:'st'`, characters in `WHO`): Знакомство, В классе, В столовой. Lesson: new words (picture + PL + RU) → comic-style scene (lines auto-play; tapping a line shows and speaks the Russian translation) → tasks mixed: hear word → picture, read word → picture, «Что ты скажешь?» (situation in Russian, choose the Polish phrase; 🔊 next to each answer plays it), fill the missing word → plus 2 review tasks from earlier situations. Wrong answers are counted in `prog.miss` (`w:<word>`, `a:<phrase>`) and come back first in review. Planned next: На перемене, В магазине, Мне плохо; later home/family, weather/clothes. Avoid gendered Russian verbs in prompts («ты пришёл/пришла»).
 - Every lesson's first page: the **«Dalej / Дальше»** button is faded until the child has tapped and heard every word/syllable/number on the page (`listenGate`), then turns green.
 - Every step has a «🔁 Повторить» button.
 - Tracing (`stepTrace`): canvas masks; passes **only on the «Готово» button**, never automatically. Thresholds `PASS_*` (lenient) and `READY_*` (stricter, makes the button pulse). Coverage uses a widened hit stroke (`HIT_W`) so the child doesn't have to fill the whole line width. The user found stricter settings annoying — don't tighten.
@@ -70,6 +71,6 @@
 - Tell the user to update the installed app: close it completely and reopen, twice.
 
 ## Roadmap (agreed with the user)
-Done: alphabet → digraphs → syllables → numbers to 100.
+Done: alphabet → digraphs → syllables → numbers to 100 → situations (first 3).
 Next ideas: first words with pictures (stress on the penultimate syllable can be highlighted), themed vocabulary (school, family, colours, food, animals, body, clothes), everyday school phrases (*Dzień dobry*, *Nie rozumiem*, *Mogę wyjść do toalety?*), short sentences and mini-stories, a "review my mistakes" lesson, hundreds/thousands and a number constructor (test how stitched audio sounds first).
 The app name stays **Polski ABC** (user's decision).

@@ -165,6 +165,40 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .opt.wd{font-size:28px;font-weight:800;padding:0 6px}
 .opt.em{font-size:58px}
 .opt.nm{font-weight:900;font-size:58px}
+.st-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st-card{position:relative;background:#fff;border-radius:22px;padding:8px 6px 10px;box-shadow:0 4px 0 var(--line);display:flex;flex-direction:column;align-items:center}
+.st-card.heard{box-shadow:0 4px 0 var(--ok);outline:3px solid var(--ok)}
+.st-card.heard::after{content:'✓';position:absolute;top:4px;right:10px;font-size:18px;font-weight:900;color:var(--ok)}
+.st-e{font-size:44px;line-height:1.15}
+.st-pl{font-size:21px;font-weight:900;color:var(--c)}
+.st-ru{font-size:14px;font-weight:700;color:var(--muted)}
+.st-word{font-size:56px !important}
+.scene{display:flex;flex-direction:column;gap:8px}
+.sc-row{display:flex;align-items:flex-start;gap:8px}
+.sc-row.me{flex-direction:row-reverse}
+.sc-who{display:flex;flex-direction:column;align-items:center;min-width:52px}
+.sc-e{font-size:34px;line-height:1.1}
+.sc-n{font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap}
+.sc-bub{position:relative;background:#fff;border-radius:18px;padding:9px 14px;box-shadow:0 3px 0 var(--line);text-align:left;display:flex;flex-direction:column;max-width:78%}
+.sc-row.me .sc-bub{background:#eef9f2;text-align:right}
+.sc-bub.heard{box-shadow:0 3px 0 var(--ok)}
+.sc-row.cur .sc-bub{outline:3px solid var(--c);transform:scale(1.03)}
+.sc-pl{font-size:18px;font-weight:900}
+.sc-tr{display:none;font-size:14px;font-weight:700;color:var(--muted);margin-top:2px}
+.sc-bub.open .sc-tr{display:block}
+.rev-tag{align-self:center;background:#fff4d6;color:#a16207;font-weight:900;font-size:15px;padding:5px 14px;border-radius:99px}
+.ask-q{background:#fff;border-radius:22px;padding:14px 16px;font-size:20px;font-weight:800;line-height:1.35;box-shadow:0 4px 0 var(--line);display:flex;gap:10px;align-items:center}
+.ask-ic{font-size:40px}
+.ask-list{display:flex;flex-direction:column;gap:10px;margin-top:auto}
+.ask-row{display:flex;gap:8px}
+.ask-play{flex:none;width:60px;border-radius:18px;background:#fff;font-size:26px;box-shadow:0 4px 0 var(--line)}
+.ask-opt{flex:1;min-height:64px;background:#fff;border-radius:18px;padding:10px 14px;font-size:20px;font-weight:900;text-align:left;box-shadow:0 4px 0 var(--line)}
+.ask-opt.ok{background:var(--ok);color:#fff;animation:pop .4s}
+.ask-opt.no{background:#ffe3e3;color:#e3a3a3;animation:shake .4s}
+.fill{display:flex;flex-direction:column;align-items:center;gap:6px}
+.fill-s{font-size:30px;font-weight:900;text-align:center}
+.blank{display:inline-block;min-width:90px;margin:0 6px;border-bottom:4px dashed #d9cfc0;color:#d9cfc0}
+.blank.on{color:var(--ok);border-color:var(--ok);animation:pop .4s}
 .opt.nmw{font-size:21px;font-weight:800;padding:0 8px;line-height:1.15;text-align:center;height:96px}
 .nm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .nm-grid.wide{grid-template-columns:1fr 1fr}
@@ -370,6 +404,61 @@ const NRAW = [
 ];
 const NUMS = NRAW.map((g, i) => ({ ...g, kind: 'nm', idx: i, key: 'nm:' + i, label: g.name.replace('От ', '').replace(' до ', '–') }));
 
+// Ситуации: слова, сценка, «что ты скажешь?», пропущенное слово
+const WHO = {
+  ola: { e: '👧', n: 'Ola' }, kuba: { e: '👦', n: 'Kuba' },
+  pani: { e: '👩‍🏫', n: 'Pani' }, kucharka: { e: '👩‍🍳', n: 'Pani kucharka' },
+};
+const TRAW = [
+  { name: 'Знакомство', icon: '👋', color: '#16a34a',
+    hint: 'Знакомство. Учимся здороваться и рассказывать о себе.',
+    words: [['chłopiec', 'мальчик', '👦'], ['dziewczynka', 'девочка', '👧'], ['kolega', 'друг', '🤝'],
+      ['imię', 'имя', '📛'], ['szkoła', 'школа', '🏫'], ['pani', 'учительница', '👩‍🏫']],
+    scene: [['kuba', 'Cześć! Jak masz na imię?', 'Привет! Как тебя зовут?'],
+      ['ola', 'Cześć! Mam na imię Ola. A ty?', 'Привет! Меня зовут Оля. А тебя?'],
+      ['kuba', 'Jestem Kuba. Ile masz lat?', 'Я Куба. Сколько тебе лет?'],
+      ['ola', 'Mam siedem lat.', 'Мне семь лет.'],
+      ['kuba', 'Ja też! Pobawimy się?', 'Мне тоже! Поиграем?']],
+    ask: [['Перед тобой новый друг. Как поздороваться?', 'Cześć!', ['Dziękuję!', 'Smacznego!']],
+      ['Ты хочешь узнать, как зовут мальчика. Что спросишь?', 'Jak masz na imię?', ['Ile masz lat?', 'Mam siedem lat.']],
+      ['Тебя спросили, сколько тебе лет. Тебе семь. Что ответишь?', 'Mam siedem lat.', ['Jak masz na imię?', 'Cześć!']]],
+    fill: ['Mam na ___ Ola.', 'imię', '📛', ['szkoła', 'pani', 'kolega']] },
+  { name: 'В классе', icon: '🏫', color: '#2f7cf0',
+    hint: 'В классе. Учимся говорить с учительницей.',
+    words: [['plecak', 'рюкзак', '🎒'], ['zeszyt', 'тетрадь', '📓'], ['ołówek', 'карандаш', '✏️'],
+      ['kredki', 'цветные карандаши', '🖍️'], ['książka', 'книга', '📕'], ['ławka', 'парта', '🪑']],
+    scene: [['ola', 'Dzień dobry, proszę pani!', 'Здравствуйте!'],
+      ['pani', 'Dzień dobry! Otwórzcie zeszyty.', 'Здравствуйте! Откройте тетради.'],
+      ['ola', 'Proszę pani, nie rozumiem.', 'Простите, я не понимаю.'],
+      ['pani', 'Weź zeszyt i ołówek.', 'Возьми тетрадь и карандаш.'],
+      ['ola', 'Mogę wyjść do toalety?', 'Можно выйти в туалет?'],
+      ['pani', 'Tak, możesz.', 'Да, можно.']],
+    ask: [['Утро, ты заходишь в класс. Что скажешь учительнице?', 'Dzień dobry, proszę pani!', ['Smacznego!', 'Tak, możesz.']],
+      ['Задание непонятно. Что скажешь учительнице?', 'Proszę pani, nie rozumiem.', ['Tak, możesz.', 'Mam siedem lat.']],
+      ['Тебе нужно в туалет. Как спросить?', 'Mogę wyjść do toalety?', ['Proszę pani, nie rozumiem.', 'Jak masz na imię?']]],
+    fill: ['Weź zeszyt i ___.', 'ołówek', '✏️', ['plecak', 'kredki', 'ławka']] },
+  { name: 'В столовой', icon: '🍽️', color: '#f26a2e',
+    hint: 'В столовой. Учимся просить еду и благодарить.',
+    words: [['zupa', 'суп', '🍲'], ['chleb', 'хлеб', '🍞'], ['woda', 'вода', '💧'],
+      ['jabłko', 'яблоко', '🍎'], ['łyżka', 'ложка', '🥄'], ['talerz', 'тарелка', '🍽️']],
+    scene: [['kucharka', 'Co dla ciebie?', 'Что тебе?'],
+      ['ola', 'Poproszę zupę i chleb.', 'Мне суп и хлеб, пожалуйста.'],
+      ['kucharka', 'Proszę bardzo. Smacznego!', 'Пожалуйста. Приятного аппетита!'],
+      ['ola', 'Dziękuję!', 'Спасибо!'],
+      ['kuba', 'Podasz mi wodę?', 'Дашь мне воду?'],
+      ['ola', 'Proszę.', 'Держи.']],
+    ask: [['Ты хочешь суп. Что скажешь повару?', 'Poproszę zupę.', ['Dziękuję!', 'Nie rozumiem.']],
+      ['Тебе дали обед. Что скажешь?', 'Dziękuję!', ['Poproszę zupę.', 'Mogę wyjść do toalety?']],
+      ['Все садятся есть. Что пожелать друзьям?', 'Smacznego!', ['Dzień dobry, proszę pani!', 'Mam siedem lat.']]],
+    fill: ['Poproszę ___.', 'jabłko', '🍎', ['chleb', 'talerz', 'zeszyt']] },
+];
+const SITS = TRAW.map((g, i) => ({
+  ...g, kind: 'st', idx: i, key: 'st:' + i,
+  items: g.words.map(([pl, ru, e]) => ({ pl, ru, e })),
+  lines: g.scene.map(([who, pl, ru]) => ({ who, pl, ru })),
+  asks: g.ask.map(([q, a, wrong]) => ({ q, a, wrong })),
+}));
+
 const VOWELS = ['a', 'e', 'i', 'o', 'u', 'y', 'ą', 'ę', 'ó'];
 // Слог = согласная часть + последняя гласная: ma → m + a, sza → sz + a, sie → si + e
 const splitSyl = x => VOWELS.includes(x.slice(-1)) ? [x.slice(0, -1), x.slice(-1)] : [x, ''];
@@ -411,6 +500,13 @@ const P = {
   numCount: 'Посчитай и найди число.',
   numBuild: 'Послушай и собери число. Сначала десятки, потом единицы.',
   doneNum: 'Молодец! Числа выучены.',
+  sitWords: 'Новые слова. Нажми на каждое слово и послушай.',
+  sitScene: 'Послушай сценку. Нажми на любую реплику, и услышишь перевод.',
+  sitSceneFirst: 'Сначала послушай всю сценку.',
+  sitHear: 'Послушай слово и найди картинку.',
+  sitAskHelp: 'Нажми на динамик, чтобы послушать ответ.',
+  sitFill: 'Какое слово пропущено? Посмотри на картинку.',
+  doneSit: 'Молодец! Теперь ты знаешь, что сказать.',
   meet: 'Давай познакомимся! Попроси взрослого помочь.',
   challengeInfo: 'Челлендж! Учись каждый день, и огонёк будет расти. Попроси взрослого написать твоё имя.',
   dayDone: 'Задание на сегодня выполнено! Огонёк горит.',
@@ -453,6 +549,13 @@ const P_PL = {
   numCount: 'Ile jest? Policz.',
   numBuild: 'Posłuchaj i ułóż liczbę.',
   doneNum: 'Brawo! Znasz już te liczby.',
+  sitWords: 'Nowe słowa. Dotknij każdego słowa i posłuchaj.',
+  sitScene: 'Posłuchaj scenki.',
+  sitSceneFirst: 'Najpierw posłuchaj całej scenki.',
+  sitHear: 'Posłuchaj słowa i znajdź obrazek.',
+  sitAsk: 'Co powiesz?',
+  sitFill: 'Jakiego słowa brakuje?',
+  doneSit: 'Brawo! Wiesz już, co powiedzieć.',
   dayDone: 'Zadanie na dziś wykonane!',
   freezeBought: 'Kupione!',
 };
@@ -474,7 +577,14 @@ function allPhrases() {
     ...SYLL.flatMap(G => [['ru', G.hint], ...G.items.map(x => ['pl', x.say])]),
     ...NUMS.map(G => ['ru', G.hint]),
     ...range(0, 100).map(n => ['pl', numWord(n)]),
+    ...SITS.flatMap(sitPhrases),
   ];
+}
+function sitPhrases(G) {
+  return [['ru', G.hint], ...G.items.flatMap(x => [['pl', x.pl], ['ru', x.ru]]),
+    ...G.lines.flatMap(x => [['pl', x.pl], ['ru', x.ru]]),
+    ...G.asks.flatMap(x => [['ru', x.q], ['pl', x.a], ...x.wrong.map(w => ['pl', w])]),
+    ['pl', G.fill[0].replace('___', G.fill[1])]];
 }
 </script>
 <script>
@@ -877,6 +987,8 @@ function showHome(stopVoice = true) {
       done: cnt(SYLL.map(g => g.key)), all: SYLL.length },
     { n: 4, icon: '🔢', title: 'Числа', sub: '1 · 2 · 3 … 100', color: '#0e9aa7',
       done: cnt(NUMS.map(g => g.key)), all: NUMS.length },
+    { n: 5, icon: '💬', title: 'Ситуации', sub: 'Знакомство · в классе · в столовой', color: '#16a34a',
+      done: cnt(SITS.map(g => g.key)), all: SITS.length },
   ];
   screen(
     ...(prog.challenge ? [
@@ -913,6 +1025,7 @@ function showStage(n, stopVoice = true) {
   if (stopVoice !== false) hush();
   if (n === 3) return showSyllables();
   if (n === 4) return showNumbers();
+  if (n === 5) return showSituations();
   const dg = n === 2;
   const items = dg ? UNITS : LETTERS;
   const key = x => dg ? x.key : x.up;
@@ -935,7 +1048,7 @@ function showStage(n, stopVoice = true) {
       })))),
     !dg && h('button', { class: 'big-btn alt', onclick: showAlphabet }, '🔤 Весь алфавит'));
 }
-const stageOf = L => L.kind === 'nm' ? 4 : L.kind === 'sy' ? 3 : L.kind === 'dg' ? 2 : 1;
+const stageOf = L => L.kind === 'st' ? 5 : L.kind === 'nm' ? 4 : L.kind === 'sy' ? 3 : L.kind === 'dg' ? 2 : 1;
 
 function showAlphabet() {
   const intro = () => say(both('abc'));
@@ -957,13 +1070,16 @@ function showAlphabet() {
 // ---------- урок ----------
 function startLesson(L) {
   let i = 0, mistakes = 0, cur = null;
-  const dg = L.kind === 'dg', sy = L.kind === 'sy', nm = L.kind === 'nm';
-  const steps = nm ? numberSteps(L) : sy ? syllableSteps(L) : dg ? [dgIntro, dgHear, dgRead, dgHand, dgWord, dgPic] : [
+  const dg = L.kind === 'dg', sy = L.kind === 'sy', nm = L.kind === 'nm', st = L.kind === 'st';
+  const steps = st ? sitSteps(L) : nm ? numberSteps(L) : sy ? syllableSteps(L) : dg ? [dgIntro, dgHear, dgRead, dgHand, dgWord, dgPic] : [
     stepIntro, stepHear, stepRead, stepCase,
     (l, a) => stepHand(l, a, 'lo'), (l, a) => stepHand(l, a, 'up'),
     (l, a) => stepTrace(l, a, 'up'), (l, a) => stepTrace(l, a, 'lo'),
   ];
-  preload(nm
+  preload(st
+    ? [...sitPhrases(L), ...both('sitWords'), ...both('sitScene'), ...both('sitHear'), ...both('picDg'), ...both('sitFill'),
+      ['ru', P.sitAskHelp], ['pl', P_PL.sitAsk], ...both('again'), ...PRAISE.map(([pl]) => ['pl', pl])]
+    : nm
     ? [['ru', L.hint], ...L.nums.map(n => ['pl', numWord(n)]), ...both('numIntro'), ...both('numHear'), ...both('numRead'),
       ...both('numCount'), ...both('numBuild'), ...both('again'), ...PRAISE.map(([pl]) => ['pl', pl])]
     : sy
@@ -998,7 +1114,7 @@ function startLesson(L) {
   function finish() {
     fill.style.width = '100%';
     const stars = mistakes <= 1 ? 3 : mistakes <= 3 ? 2 : 1;
-    const k = dg || sy || nm ? L.key : L.up;
+    const k = L.key || L.up;
     prog.stars[k] = Math.max(prog.stars[k] || 0, stars);
     const dayGoal = lessonDone(stars);
     setTimeout(() => showDone(L, stars, dayGoal), 300);
@@ -1285,11 +1401,12 @@ async function tracer(wrap, ch, onPass) {
 }
 
 function showDone(L, stars, dayGoal) {
-  const dg = L.kind === 'dg', sy = L.kind === 'sy', nm = L.kind === 'nm';
-  const nx = nm ? NUMS[L.idx + 1] : sy ? (SYLL[L.idx + 1] || NUMS[0]) : dg ? (UNITS[L.idx + 1] || SYLL[0]) : (LETTERS[L.idx + 1] || UNITS[0]);
-  const label = x => x.kind === 'nm' ? x.icon + ' ' + x.label : x.kind === 'sy' ? x.icon + ' ' + x.items[0].s + ' ' + x.items[1].s + '…' : x.kind === 'dg' ? x.t : x.up + x.lo;
+  const dg = L.kind === 'dg', sy = L.kind === 'sy', nm = L.kind === 'nm', st = L.kind === 'st';
+  const nx = st ? SITS[L.idx + 1] : nm ? (NUMS[L.idx + 1] || SITS[0]) : sy ? (SYLL[L.idx + 1] || NUMS[0]) : dg ? (UNITS[L.idx + 1] || SYLL[0]) : (LETTERS[L.idx + 1] || UNITS[0]);
+  const label = x => x.kind === 'st' ? x.icon + ' ' + x.name : x.kind === 'nm' ? x.icon + ' ' + x.label : x.kind === 'sy' ? x.icon + ' ' + x.items[0].s + ' ' + x.items[1].s + '…' : x.kind === 'dg' ? x.t : x.up + x.lo;
   screen(h('div', { class: 'done' },
     h('div', { class: 'stars' }, [1, 2, 3].map(k => h('span', { class: k <= stars ? 'on' : '' }, '★'))),
+    st ? h('div', { class: 'show pr sy-done' }, L.icon + ' ' + L.name) :
     nm ? h('div', { class: 'show pr sy-done' }, L.icon + ' ' + L.label) :
     sy ? h('div', { class: 'show pr sy-done' }, L.items.map(x => x.s).join(' ')) : h('div', { class: 'show pr' }, dg ? L.t : L.up + L.lo),
     h('h2', {}, prog.name ? 'Молодец, ' + prog.name + '!' : 'Молодец!'),
@@ -1301,7 +1418,7 @@ function showDone(L, stars, dayGoal) {
       'Дальше: ' + label(nx) + ' ➜'),
     h('button', { class: 'big-btn alt', onclick: () => showStage(stageOf(L)) }, '🏠 К урокам')));
   good();
-  say(dayGoal && prog.challenge ? both('dayDone') : both(stars === 3 ? 'done3' : nm ? 'doneNum' : sy ? 'doneSyl' : dg ? 'doneDg' : 'done'));
+  say(dayGoal && prog.challenge ? both('dayDone') : both(stars === 3 ? 'done3' : st ? 'doneSit' : nm ? 'doneNum' : sy ? 'doneSyl' : dg ? 'doneDg' : 'done'));
 }
 
 const daysWord = n => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'день' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'дня' : 'дней'; };
@@ -1610,6 +1727,181 @@ function nmBuild(G, n, api) {
     repeatBtn(speak),
     grid);
   return { node, speak };
+}
+
+// ---------- ситуации ----------
+function showSituations() {
+  const next = SITS.find(g => !prog.stars[g.key]);
+  screen(
+    h('header', { class: 'ltop' },
+      h('button', { class: 'icon', onclick: showHome }, '←'),
+      h('div', { class: 'ttl' }, 'Ситуации'),
+      h('div', { class: 'icon', style: 'visibility:hidden' })),
+    next && h('button', { class: 'big-btn', onclick: () => startLesson(next) }, '▶ Учить: ' + next.icon + ' ' + next.name),
+    ...SITS.map(g => {
+      const st = prog.stars[g.key] || 0;
+      return h('button', { class: 'stage' + (st ? ' full' : '') + (g === next ? ' nextst' : ''), style: '--c:' + g.color, onclick: () => startLesson(g) },
+        h('span', { class: 'st-icon' }, g.icon),
+        h('span', { class: 'st-txt' },
+          h('span', { class: 'st-title' }, g.name),
+          h('span', { class: 'st-sub' }, g.items.map(x => x.e).join(' '))),
+        h('span', { class: 'st-cnt' }, st ? '⭐'.repeat(st) : ''));
+    }));
+}
+
+// Ошибки запоминаются: эти слова и фразы чаще попадают в повторение
+prog.miss = prog.miss || {};
+function logMiss(k) { prog.miss[k] = (prog.miss[k] || 0) + 1; save(); }
+function logHit(k) { if (prog.miss[k]) { prog.miss[k]--; save(); } }
+
+// Урок-ситуация: слова → сценка → задания вперемешку → повторение прошлых ситуаций
+function sitSteps(G) {
+  const words = shuffle(G.items);
+  const tasks = [
+    ...words.slice(0, 2).map(it => (g, api) => stHear(g, it, api)),
+    ...words.slice(2, 4).map(it => (g, api) => stRead(g, it, api)),
+    ...G.asks.map(a => (g, api) => stAsk(g, a, api)),
+    (g, api) => stFill(g, api),
+  ];
+  // Повторение: 2 задания из прошлых ситуаций, сначала те, где были ошибки
+  const old = SITS.slice(0, G.idx).flatMap(o => [
+    ...o.asks.map(a => ({ k: 'a:' + a.a, f: (g, api) => stAsk(o, a, api, true) })),
+    ...o.items.map(it => ({ k: 'w:' + it.pl, f: (g, api) => stHear(o, it, api, true) })),
+  ]);
+  const review = shuffle(old).sort((a, b) => (prog.miss[b.k] || 0) - (prog.miss[a.k] || 0)).slice(0, 2).map(x => x.f);
+  let helped = false;
+  const ordered = shuffle([...tasks, ...review]).map(f => (g, api) => {
+    const r = f(g, api);
+    if (!helped && r.ask) { helped = true; const sp = r.speak; r.speak = () => sp(true); }
+    return r;
+  });
+  return [stWords, stScene, ...ordered];
+}
+
+const reviewTag = on => on && h('div', { class: 'rev-tag' }, '🔁 Повторяем');
+
+function stWords(G, api) {
+  const speak = () => say([['ru', G.hint], ...both('sitWords')]);
+  const gate = listenGate(api, G.items.length, 'wordsFirst', {
+    wait: k => '👂 Послушано ' + k + ' из ' + G.items.length, done: '✅ Все слова послушаны!' });
+  const node = h('div', { class: 'step', style: '--c:' + G.color },
+    h('div', { class: 'st-grid' }, G.items.map(it => {
+      const b = h('button', { class: 'st-card' }, h('span', { class: 'st-e' }, it.e), h('span', { class: 'st-pl' }, it.pl), h('span', { class: 'st-ru' }, it.ru));
+      b.onclick = gate.tap(b, () => say([['pl', it.pl], ['ru', it.ru]]));
+      return b;
+    })),
+    h('p', { class: 'hint' }, G.hint),
+    gate.count,
+    h('button', { class: 'big-btn alt', style: 'margin-top:auto', onclick: () => speak() }, '🔁 Повторить'),
+    gate.next);
+  return { node, speak };
+}
+
+// Сценка-комикс: реплики звучат по очереди; нажатие на реплику — польский и перевод
+function stScene(G, api) {
+  let tok = 0, node;
+  const gate = listenGate(api, G.lines.length, 'sitSceneFirst', {
+    wait: k => '👂 Послушано реплик: ' + k + ' из ' + G.lines.length, done: '✅ Сценка послушана!' });
+  const rows = G.lines.map(l => {
+    const w = WHO[l.who];
+    const tr = h('span', { class: 'sc-tr' }, l.ru);
+    const bub = h('button', { class: 'sc-bub' }, h('span', { class: 'sc-pl' }, l.pl), tr);
+    const mark = gate.tap(bub, () => {});
+    bub.onclick = () => { tok++; mark(); setCur(row); bub.classList.add('open'); say([['pl', l.pl], ['ru', l.ru]]); };
+    const row = h('div', { class: 'sc-row' + (l.who === 'ola' ? ' me' : '') },
+      h('span', { class: 'sc-who' }, h('span', { class: 'sc-e' }, w.e), h('span', { class: 'sc-n' }, w.n)), bub);
+    return { row, mark };
+  });
+  const setCur = r => rows.forEach(x => x.row.classList.toggle('cur', x.row === r));
+  async function playAll(t) {
+    for (const r of rows) {
+      if (t !== tok || !node.isConnected) return;
+      setCur(r.row); r.mark();
+      await say([['pl', G.lines[rows.indexOf(r)].pl]]);
+      if (t !== tok || !node.isConnected) return;
+      await wait(250);
+    }
+    if (t === tok) setCur(null);
+  }
+  const speak = async () => { const t = ++tok; await say(both('sitScene')); playAll(t); };
+  node = h('div', { class: 'step', style: '--c:' + G.color },
+    h('div', { class: 'scene' }, rows.map(r => r.row)),
+    gate.count,
+    h('button', { class: 'big-btn alt', style: 'margin-top:auto', onclick: () => playAll(++tok) }, '▶ Послушать сценку'),
+    gate.next);
+  return { node, speak };
+}
+
+function stHear(G, it, api, rev) {
+  const others = shuffle(G.items.filter(x => x !== it)).slice(0, 3);
+  const r = choice(api, {
+    prompt: 'Найди картинку', kind: 'em',
+    speak: () => say([...both('sitHear'), ['pl', it.pl]]),
+    show: h('div', { class: 'emo-big' }, '👂'),
+    options: [{ label: it.e, correct: true }, ...others.map(x => ({ label: x.e }))],
+    onWrong: () => { logMiss('w:' + it.pl); say([again(), ['pl', it.pl]]); },
+    onRight: () => { logHit('w:' + it.pl); return say([['pl', it.pl], ['ru', it.ru], praise()]); },
+  });
+  if (rev) r.node.prepend(reviewTag(true));
+  return r;
+}
+
+// Читаем слово сами — находим картинку. Озвучка только после ответа.
+function stRead(G, it, api) {
+  const others = shuffle(G.items.filter(x => x !== it)).slice(0, 3);
+  return choice(api, {
+    prompt: 'Прочитай слово', kind: 'em',
+    speak: () => say(both('picDg')),
+    show: h('div', { class: 'show pr st-word' }, it.pl),
+    options: [{ label: it.e, correct: true }, ...others.map(x => ({ label: x.e }))],
+    onWrong: () => { logMiss('w:' + it.pl); say([again()]); },
+    onRight: () => say([['pl', it.pl], ['ru', it.ru], praise()]),
+  });
+}
+
+// «Что ты скажешь?» — ситуация по-русски, ответы по-польски. 🔊 рядом с ответом — послушать его.
+function stAsk(G, a, api, rev) {
+  let done = false, node;
+  const speak = help => say([['ru', a.q], ...(help === true ? [['ru', P.sitAskHelp]] : []), ['pl', P_PL.sitAsk]]);
+  const list = h('div', { class: 'ask-list' }, shuffle([a.a, ...a.wrong]).map(o => {
+    const btn = h('button', { class: 'ask-opt' }, o);
+    btn.addEventListener('click', () => {
+      if (done || btn.disabled) return;
+      if (o === a.a) {
+        done = true; btn.classList.add('ok'); good(); logHit('a:' + a.a);
+        afterSpeech(say([['pl', a.a], praise()]), node, api.next);
+      } else {
+        btn.classList.add('no'); btn.disabled = true; bad(); api.miss(); logMiss('a:' + a.a);
+        say([again()]);
+      }
+    });
+    return h('div', { class: 'ask-row' },
+      h('button', { class: 'ask-play', onclick: () => say([['pl', o]]) }, '🔊'), btn);
+  }));
+  node = h('div', { class: 'step', style: '--c:' + G.color },
+    reviewTag(rev),
+    h('button', { class: 'prompt', onclick: () => speak() }, '🔊 Что ты скажешь?'),
+    h('div', { class: 'ask-q' }, h('span', { class: 'ask-ic' }, G.icon), a.q),
+    repeatBtn(() => speak()),
+    list);
+  return { node, speak, ask: true };
+}
+
+// Пропущенное слово: «Poproszę ___» + картинка 🍎
+function stFill(G, api) {
+  const [text, ans, e, wrong] = G.fill;
+  const full = text.replace('___', ans);
+  const blank = h('span', { class: 'blank' }, '?');
+  const [a, b] = text.split('___');
+  const speak = () => say(both('sitFill'));
+  const r = choice(api, {
+    prompt: 'Вставь слово', kind: 'wd',
+    speak,
+    show: h('div', { class: 'fill' }, h('div', { class: 'emo-big' }, e), h('div', { class: 'fill-s' }, a, blank, b)),
+    options: [{ label: ans, correct: true }, ...wrong.map(w => ({ label: w }))],
+    onRight: () => { blank.textContent = ans; blank.classList.add('on'); return say([['pl', full], praise()]); },
+  });
+  return r;
 }
 
 // ---------- уроки «звуки из двух букв» ----------
